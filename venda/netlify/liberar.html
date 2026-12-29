@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Liberar pedidos</title>
+<style>
+body{margin:0;padding:18px;background:#070b12;color:#e6f0fb;font:17px/1.5 system-ui,sans-serif;max-width:560px;margin-inline:auto}
+input,button{font:inherit;padding:13px;border-radius:10px;border:1px solid #2b4763;background:#0d1622;color:inherit}
+input{width:100%;box-sizing:border-box}button{cursor:pointer;margin:8px 8px 0 0}
+.sim{background:#4fe39a;color:#04150c;border:0;font-weight:700}
+article{border:1px solid #1d3550;border-radius:12px;padding:14px;margin-top:12px}small{color:#8ca5bf;display:block}
+</style></head><body>
+<h2>Pedidos</h2>
+<p><small>Antes de liberar, confira o Pix no extrato do Nubank. Comprovante enviado pelo cliente não vale.</small></p>
+<form id="entrar"><input id="senha" type="password" placeholder="sua senha" autocomplete="current-password" required><button>Ver pedidos</button></form>
+<p id="aviso"></p><div id="lista"></div>
+<script>
+let chave="";
+async function pedir(extra){
+  aviso.textContent="Aguarde…";
+  try{
+    const r=await fetch("/api/admin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({senha:chave,...extra})});
+    const d=await r.json();
+    if(!r.ok){aviso.textContent=d.erro;return}
+    aviso.textContent=d.pedidos.length?"":"Nenhum pedido.";desenhar(d.pedidos);
+  }catch{aviso.textContent="Sem conexão com o site."}
+}
+function novo(tag,pai,texto){const e=document.createElement(tag);if(texto)e.textContent=texto;pai.appendChild(e);return e}
+function desenhar(pedidos){
+  lista.textContent="";
+  for(const p of pedidos){
+    const a=novo("article",lista);
+    novo("b",a,p.nome);novo("small",a,p.email+" · "+new Date(p.quando).toLocaleString("pt-BR"));
+    if(p.chave){
+      novo("small",a,"✓ liberado");
+      const link=location.origin+"/obrigado.html#"+p.id;
+      const cx=novo("input",a);cx.value=p.chave;cx.readOnly=true;cx.style.cssText="width:100%;font-size:12px";
+      novo("button",a,"Copiar chave").onclick=()=>navigator.clipboard.writeText(p.chave);
+      novo("button",a,"Copiar link do cliente").onclick=()=>navigator.clipboard.writeText(link);
+    } else {
+      const b=novo("button",a,"Liberar");b.className="sim";
+      b.onclick=()=>confirm("O Pix de "+p.nome+" caiu?")&&pedir({acao:"liberar",id:p.id});
+    }
+    novo("button",a,"Apagar").onclick=()=>confirm("Apagar o pedido de "+p.nome+"?")&&pedir({acao:"apagar",id:p.id});
+  }
+}
+entrar.onsubmit=e=>{e.preventDefault();chave=senha.value;pedir({})};
+setInterval(()=>chave&&!document.hidden&&pedir({}),20000);
+</script>
+</body></html>

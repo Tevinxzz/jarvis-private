@@ -1,0 +1,27 @@
+{
+  "name": "jarvis-solar-pessoal",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-10-01",
+  "ai": {
+    "binding": "AI"
+  },
+  "observability": {
+    "enabled": false
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MEMORY",
+        "class_name": "Conversation"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Conversation"
+      ]
+    }
+  ]
+}

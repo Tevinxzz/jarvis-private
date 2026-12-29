@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS · Painel</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --c: #35d8ff; }
+  body { margin: 0; height: 100vh; overflow: hidden; display: grid; grid-template: 62px 1fr / 248px minmax(0, 1fr); color: #e4f6ff; font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(#4daaff12 1px, transparent 1px), linear-gradient(90deg, #4daaff12 1px, transparent 1px), radial-gradient(ellipse at 62% 35%, #0b4fc4, #031f5e 45%, #010a24);
+    background-size: 46px 46px, 46px 46px, 100% 100%; }
+  header { grid-column: 1 / 3; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-bottom: 1px solid #27d3fc55; background: #020d2ecc; }
+  header canvas { width: 46px; height: 46px; }
+  header strong { letter-spacing: .34em; font-size: 18px; } header .sub { font: 600 10px Consolas; letter-spacing: .22em; color: var(--c); }
+  header .tit { margin-left: auto; text-align: right; font: 600 10px Consolas; letter-spacing: .2em; color: #9fdcff; } header .tit b { display: block; font: 700 15px Consolas; color: #fff; }
+  nav { overflow: auto; padding: 8px 10px 20px; border-right: 1px solid #27d3fc33; background: #03123acc; scrollbar-width: thin; }
+  nav h4 { font: 700 9.5px Consolas; letter-spacing: .26em; color: var(--c); margin: 14px 8px 5px; }
+  nav button { display: flex; gap: 9px; align-items: center; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 9px; padding: 7px 9px; color: #cfeaff; cursor: pointer; font: inherit; }
+  nav button i { font-style: normal; width: 18px; text-align: center; color: var(--c); }
+  nav button:hover { border-color: #27d3fc55; }
+  nav button.on { background: linear-gradient(90deg, #0d5fae, #0a3c86); border-color: #63e6ff; box-shadow: 0 0 16px #27d3fc55; }
+  main { overflow: auto; padding: 24px 30px 60px; animation: entra .35s ease-out; }
+  main > * { max-width: 1080px; }
+  h1 { margin: 2px 0 4px; font-size: 27px; text-shadow: 0 0 20px #27d3fc77; }
+  .chapeu { font: 700 10px Consolas; letter-spacing: .26em; color: var(--c); text-transform: uppercase; }
+  .grade { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 14px; }
+  .cartao { border: 1px solid #27d3fc4d; border-radius: 14px; padding: 18px; background: linear-gradient(155deg, #0a2f78e6, #04153fe6); box-shadow: 0 0 24px #1d9bff26, inset 0 1px 14px #4fc3ff1a; margin-top: 14px; animation: surge .4s both; }
+  .grade .cartao { margin: 0; } .grande { font-size: 32px; font-weight: 800; line-height: 1.1; color: #fff; text-shadow: 0 0 16px var(--c); }
+  .cartao h3 { margin: 0 0 4px; font-size: 16px; } .mut { color: #a7cbe8; font-size: 12.5px; }
+  .chips span { display: inline-block; border: 1px solid #27d3fc66; border-radius: 16px; padding: 3px 12px; margin: 8px 8px 0 0; font-size: 12px; }
+  .botao { background: #06225599; border: 1px solid #27d3fc77; color: #dff6ff; border-radius: 18px; padding: 7px 16px; cursor: pointer; margin: 10px 8px 0 0; font: inherit; }
+  .botao:hover { border-color: #63e6ff; box-shadow: 0 0 12px #27d3fc66; }
+  .botao.principal { background: var(--c); border-color: var(--c); color: #03163a; font-weight: 700; }
+  .botao.on { background: #0d5fae; border-color: #63e6ff; }
+  label { display: block; margin-top: 14px; font: 700 10.5px Consolas; letter-spacing: .16em; color: #7fd6ff; text-transform: uppercase; }
+  input, select { font: 14px "Segoe UI"; color: #fff; background: #031438; border: 1px solid #27d3fc55; border-radius: 9px; padding: 9px 11px; }
+  input:focus, select:focus { outline: none; border-color: #63e6ff; box-shadow: 0 0 10px #27d3fc66; }
+  input[type=text], input[type=number], input[type=url], input[type=password], select { width: 100%; margin-top: 6px; text-transform: none; letter-spacing: 0; }
+  input[type=range] { width: 100%; padding: 0; border: 0; background: none; accent-color: var(--c); }
+  input[type=color] { width: 74px; height: 36px; padding: 3px; display: block; margin-top: 6px; }
+  .marca { display: flex; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px solid #27d3fc26; padding: 11px 0 0; margin-top: 11px; font: 14px "Segoe UI"; letter-spacing: 0; text-transform: none; color: #e4f6ff; }
+  .marca input { appearance: none; flex: none; width: 42px; height: 23px; padding: 0; border-radius: 20px; background: #0b2450; position: relative; cursor: pointer; order: 2; }
+  .marca input:after { content: ""; position: absolute; top: 3px; left: 4px; width: 15px; height: 15px; border-radius: 50%; background: #9fc4e4; transition: .2s; }
+  .marca input:checked { background: #0d6fc4; border-color: #63e6ff; box-shadow: 0 0 12px #27d3fc88; } .marca input:checked:after { left: 22px; background: #fff; }
+  .marca input:disabled { opacity: .4; cursor: default; }
+  p.item { border-top: 1px solid #27d3fc22; margin: 0; padding: 8px 0; overflow-wrap: anywhere; }
+  .retrato { width: 64px; height: 80px; border-radius: 10px; object-fit: cover; border: 1px solid #63e6ff66; float: right; }
+  .aviso { border: 1px solid #ffd27a66; border-radius: 12px; padding: 10px 12px; margin-top: 12px; color: #ffe3a8; font-size: 12.5px; }
+  .conexoes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 14px; }
+  .conexao { display: flex; gap: 12px; border: 1px solid #27d3fc33; border-radius: 14px; padding: 14px; background: #04153fe6; animation: surge .4s both; }
+  .conexao.ligada { border-color: #4dffa677; box-shadow: 0 0 18px #4dffa61f; }
+  .conexao .ci { font-size: 24px; } .conexao b, .conexao small, .conexao em { display: block; } .conexao small { color: #a7cbe8; }
+  .conexao em { font: 700 10px Consolas; letter-spacing: .16em; font-style: normal; color: #8fa4c8; margin-top: 5px; } .conexao.ligada em { color: #4dffa6; }
+  .conexao p { margin: 6px 0 0; font-size: 12px; color: #ffe3a8; }
+  textarea { display: block; width: 100%; margin-top: 6px; font: 14px "Segoe UI"; color: #fff; background: #031438; border: 1px solid #27d3fc55; border-radius: 9px; padding: 9px 11px; resize: vertical; text-transform: none; letter-spacing: 0; }
+  .linha { display: flex; gap: 8px; align-items: center; border-top: 1px solid #27d3fc26; padding: 8px 0; } .linha > div { flex: 1; min-width: 0; overflow-wrap: anywhere; } .linha b, .linha small { display: block; } .linha small { color: #a7cbe8; } .linha .botao { margin: 0; padding: 4px 11px; font-size: 12px; }
+  .progresso { height: 7px; margin-top: 8px; border-radius: 5px; background: #ffffff1c; overflow: hidden; } .progresso i { display: block; height: 100%; background: var(--c); box-shadow: 0 0 10px var(--c); } .progresso.estourou i { background: #ff7b9a; }
+  .barras { display: flex; gap: 6px; align-items: flex-end; margin-top: 12px; } .barras div { flex: 1; text-align: center; font-size: 10px; color: #9fd8ff; min-width: 0; } .barras i { display: block; margin: 2px 0; border-radius: 4px 4px 0 0; background: linear-gradient(#63e9ff, #0d5fae); } .barras em { font-style: normal; } .barras span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes surge { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes entra { from { opacity: 0; } }
+  /* refino: leitura fácil, quadros clicáveis e movimento leve */
+  .quieto, .quieto * { animation: none !important; }
+  .mut { font-size: 13.5px; }
+  nav button { padding: 9px 10px; transition: background .2s, transform .2s, border-color .2s; }
+  nav button:hover { background: #0a2f7866; transform: translateX(3px); }
+  nav .mais { justify-content: center; margin-top: 16px; border-color: #27d3fc55; border-style: dashed; }
+  .explica { font-size: 15px; color: #bfe0f7; max-width: 720px; }
+  .cartao { transition: border-color .2s; } .cartao:hover { border-color: #63e6ff99; }
+  .botao { transition: transform .15s, box-shadow .2s; } .botao:hover { transform: translateY(-2px); }
+  .azulejos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 14px; }
+  .azulejo { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 14px; align-content: start; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: 16px; border-radius: 18px; border: 1px solid #27d3fc3d; background: linear-gradient(155deg, #0a2f78e6, #04153fe6); transition: transform .2s, border-color .2s, box-shadow .2s; animation: surge .4s both; }
+  .azulejo:hover, .azulejo:focus-visible { transform: translateY(-4px); border-color: var(--cor); box-shadow: 0 10px 30px #0006; outline: none; }
+  .azulejo .anel { grid-row: span 3; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--cor) calc(var(--p) * 1%), #ffffff17 0); }
+  .azulejo .anel i { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: #06194a; font-style: normal; font-size: 23px; color: var(--cor); }
+  .azulejo small { font-weight: 700; font-size: 13px; color: var(--cor); }
+  .azulejo b { font-size: 25px; line-height: 1.15; color: #fff; overflow-wrap: anywhere; }
+  .azulejo span.mut { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  h2 { font-size: 18px; margin: 28px 0 0; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 800px) { body { display: block; height: auto; overflow: auto; } nav { border: 0; } }
+</style>
+<body>
+<header>
+  <canvas id="mini" width="92" height="92"></canvas>
+  <strong>JARVIS</strong><span class="sub">· PAINEL DE CONFIGURAÇÃO</span>
+  <select id="perfilAtivo" title="Perfil em uso" style="width:auto;margin:0 0 0 auto;padding:6px 10px"></select>
+  <div class="tit" style="margin-left:14px"><span id="data"></span><b id="relogio"></b></div>
+  <button type="button" class="botao" id="sair" style="margin:0 0 0 14px">✕ Voltar ao JARVIS</button>
+</header>
+<nav id="menu"></nav>
+<main id="pagina">Carregando…</main>
+<script src="/anel.js"></script>
+<script src="/desbloqueio.js"></script>
+<script src="/conexoes.js"></script>
+<script src="/extras.js"></script>
+<script>
+  // dentro da tela principal, "voltar" só fecha o painel por cima
+  function voltar() { if (window.parent !== window && window.parent.fecharPainel) window.parent.fecharPainel(); else location.href = "/"; }
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cria = (tag, pai, texto, cls) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.textContent = texto;  // texto de sites e mensagens nunca vira HTML
+    pai?.appendChild(e);
+    return e;
+  };
+  const R = window.jarvisRosto;
+  let cfg = null, dados = null, voz = null, aba = "Visão geral";
+  const registro = [];
+  const MENU = [
+    ["INÍCIO", [["Visão geral", "◉"], ["Chat", "✎"], ["Briefing", "☀"]]],
+    ["MEU DIA", [["Lembretes", "◷"], ["Pendências", "☑"], ["Saúde", "♡"], ["Finanças", "▤"], ["Casa", "⌂"], ["Contatos", "◎"], ["Memórias", "✦"], ["Projetos", "▦"], ["Automações", "⚡"], ["Modos", "◈"], ["Comandos", "❝"]]],
+    ["PERSONALIZAR", [["Personalização", "✧"], ["Personalidade", "☻"], ["Aparência", "◐"], ["Voz", "♪"], ["Escuta e áudio", "🎙"], ["Telas", "▣"]]],
+    ["PESSOAS E EMPRESA", [["Pessoas", "☺"], ["Empresa", "🏢"], ["Backup e clientes", "⇪"]]],
+    ["AJUSTES", [["Desempenho", "➤"], ["Diagnóstico", "✚"], ["Configurações", "⚙"], ["Conexões", "⇄"], ["Sistema", "⌘"], ["Segurança", "🔒"], ["Permissões", "✓"], ["Atalhos", "⌨"]]],
+    ["DADOS", [["Financeiro", "↗"], ["Monitoramento", "▤"], ["Logs", "≡"], ["Primeiros Passos", "★"]]],
+  ];
+  // os ajustes antigos continuam na tela principal (escondidos): aqui cada um é controlado direto, sem duplicar nada
+  const principal = (() => { try { return window.parent !== window ? window.parent.document : null; } catch { return null; } })();
+  const original = (id) => principal?.getElementById(id);
+  function espelho(pai, rotulo, id) {
+    const o = original(id);
+    if (!o) return null;
+    const marcaDe = o.type === "checkbox", l = cria("label", pai, undefined, marcaDe ? "marca" : "");
+    let e;
+    if (marcaDe) { e = cria("input", l); e.type = "checkbox"; cria("span", l, rotulo); }
+    else {
+      cria("span", l, rotulo);
+      if (o.tagName === "SELECT") { e = cria("select", l); for (const x of o.options) e.add(new Option(x.text, x.value)); }
+      else { e = cria("input", l); e.type = o.type; for (const k of ["min", "max", "step"]) if (o[k]) e[k] = o[k]; }
+    }
+    const saida = o.type === "range" ? cria("span", l, "", "mut") : null;
+    const ler = () => { if (marcaDe) e.checked = o.checked; else e.value = o.value; e.disabled = o.matches(":disabled"); if (saida) saida.textContent = original(id + "Out")?.textContent || o.value; };
+    const mudar = () => {
+      if (marcaDe) o.checked = e.checked; else o.value = e.value;
+      const Evento = window.parent.Event;
+      if (o.oninput) o.dispatchEvent(new Evento("input", { bubbles: true }));
+      if (o.onchange) o.dispatchEvent(new Evento("change", { bubbles: true }));
+      setTimeout(ler, 60); setTimeout(ler, 1200);
+    };
+    e[o.type === "range" || o.type === "color" ? "oninput" : "onchange"] = mudar;
+    ler(); setTimeout(ler, 900);
+    return e;
+  }
+  const clicar = (pai, texto, id, avisoId, cls) => {
+    const o = original(id);
+    if (!o) return;
+    botao(pai, texto, () => { o.click(); setTimeout(() => { const t = original(avisoId)?.textContent; if (t && saidaDe) saidaDe.textContent = t; }, 1200); }, cls);
+    const saidaDe = avisoId ? cria("div", pai, "", "mut") : null;
+  };
+  const semPrincipal = (p) => cria("div", p, "Abra o painel pelo botão PAINEL da tela principal para mudar estes ajustes.", "aviso");
+  const FIXAS = ["Configurações", "Chat", "Pessoas", "Segurança", "Voz", "Permissões", "Aparência", "Escuta e áudio", "Sistema", "Conexões", "Atalhos"];  // não redesenham sozinhas
+  const cartao = (pai, chapeu, titulo, texto) => {
+    const c = cria("section", pai, undefined, "cartao");
+    if (chapeu) cria("div", c, chapeu, "chapeu");
+    if (titulo) cria("h3", c, titulo);
+    if (texto) cria("div", c, texto, "mut");
+    return c;
+  };
+  const botao = (pai, texto, fn, cls = "") => { const b = cria("button", pai, texto, "botao " + cls); b.type = "button"; b.onclick = fn; return b; };
+  const itens = (pai, lista, texto, vazio) => {
+    if (!lista.length) cria("p", pai, vazio, "mut");
+    for (const i of lista) cria("p", pai, texto(i), "item");
+  };
+  const campo = (pai, rotulo, valor, tipo = "text") => { const l = cria("label", pai, rotulo), i = cria("input", l); i.type = tipo; i.value = valor ?? ""; return i; };
+  const marca = (pai, texto, ligado) => { const l = cria("label", pai, undefined, "marca"), i = cria("input", l); i.type = "checkbox"; i.checked = ligado; cria("span", l, texto); return i; };
+  const enviar = (url, corpo) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis-Visual": "1" }, body: JSON.stringify(corpo) });
+  const titulo = (p, chapeu, t, texto) => { cria("div", p, "● " + chapeu, "chapeu"); cria("h1", p, t); if (texto) cria("div", p, texto, "mut"); };
+  const ir = (nome) => { aba = nome; history.replaceState(null, "", "#" + encodeURIComponent(nome)); menu(); desenhar(); };
+  const salvarCfg = async (novo, botaoSalvar) => {
+    const r = await enviar("/api/briefing-config", novo);
+    if (r.ok) cfg = await r.json();
+    botaoSalvar.textContent = r.ok ? "Salvo ✓" : "Não consegui salvar";
+  };
+  // mudar pessoas pede o código, se houver um definido
+  const autorizado = async () => !R.temCodigo() || await R.conferirCodigo(prompt("Código do JARVIS para mudar as pessoas:") || "");
+
+  // explicação em linguagem simples de cada página
+  const AJUDA = {
+    "Visão geral": "Seu dia num olhar. Toque em um quadro para abrir.", "Chat": "Escreva para o JARVIS em vez de falar.", "Briefing": "O resumo do seu dia: agenda, mensagens e notícias.",
+    "Lembretes": "Avisos com hora marcada.", "Pendências": "Coisas que você ainda precisa fazer.", "Finanças": "Quanto entrou e quanto saiu.", "Saúde": "Água e cuidados do dia.",
+    "Modos": "Várias ações com um só comando.", "Personalização": "Deixe o JARVIS do seu jeito.", "Aparência": "Cores, tamanho e movimento da tela.", "Voz": "Escolha como o JARVIS fala.",
+    "Escuta e áudio": "Microfone, volume e quando ele atende.", "Pessoas": "Quem usa o JARVIS e o rosto de cada um.", "Conexões": "O que está ligado ao JARVIS.", "Diagnóstico": "Descubra se algo não está funcionando.",
+  };
+  const ESSENCIAIS = ["Visão geral", "Chat", "Lembretes", "Pendências", "Finanças", "Saúde", "Modos", "Personalização", "Aparência", "Voz", "Escuta e áudio", "Pessoas", "Conexões", "Diagnóstico"];
+  let completo = localStorage.getItem("jarvis.painel-completo") === "1";
+  const azulejo = (g, icone, rotulo, valor, texto, destino, cor = "#35d8ff", pct = 100) => {
+    const b = cria("button", g, undefined, "azulejo"); b.type = "button"; b.style.setProperty("--cor", cor); b.style.setProperty("--p", Math.max(0, Math.min(100, pct)));
+    cria("i", cria("span", b, undefined, "anel"), icone);
+    cria("small", b, rotulo); cria("b", b, valor); cria("span", b, texto, "mut");
+    b.onclick = typeof destino === "function" ? destino : () => ir(destino);
+  };
+  const pedir = (texto) => fetch("/api/texto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) });
+
+  let extras = {};
+  const bloco2 = (g, chapeu, valor, texto, destino) => { const c = cartao(g, chapeu); cria("div", c, valor, "grande"); cria("div", c, texto, "mut"); botao(c, "Abrir", () => ir(destino)); };
+  const PAGINAS = {
+    "Visão geral"(p) {
+      const h = new Date().getHours(), quem = Number(localStorage.getItem("jarvis.ativa")) || 1;
+      const nome = R.pessoas().find((x) => x.id === quem)?.nome;
+      cria("div", p, new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }), "chapeu");
+      cria("h1", p, (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? ", " + nome : ""));
+      cria("div", p, AJUDA["Visão geral"], "explica");
+      const linhas = (window.parent !== window && window.parent.jarvisDados?.ler()) || [];
+      const meus = linhas.filter((r) => (r.pessoa || 1) === quem), dia = new Date().toLocaleDateString("sv");
+      const pend = meus.filter((r) => r.type === "Pendências" && !r.done);
+      const fin = meus.filter((r) => r.type === "Finanças" && String(r.dia || "").startsWith(dia.slice(0, 7)));
+      const saldo = fin.reduce((t, r) => t + (Number(r.value) || 0), 0);
+      const agua = meus.filter((r) => r.type === "Saúde" && r.cat === "agua" && r.dia === dia).reduce((t, r) => t + Number(r.value), 0);
+      const ligados = dados.servicos.filter(([, ok]) => ok).length, total = dados.servicos.length;
+      cria("h2", p, "Hoje");
+      const agenda = cartao(p);
+      agenda.textContent = "Carregando a agenda…";
+      fetch("/api/agenda-local").then((r) => r.json()).then((d) => {
+        agenda.textContent = "";
+        cria("h3", agenda, "Lembretes e rotinas");
+        const lista = (Array.isArray(d) ? d : d.itens || []).filter((x) => String(x.quando || "").startsWith(new Date().toLocaleDateString("sv")) || x.diario || x.cada)
+          .sort((a, b) => String(a.quando).slice(11).localeCompare(String(b.quando).slice(11)));
+        for (const x of lista.slice(0, 8)) cria("p", agenda, String(x.quando || "").slice(11, 16) + "  ·  " + x.texto);
+        if (!lista.length) cria("p", agenda, "Nada marcado para hoje. Diga “me lembra às 18h de…”.", "mut");
+      }).catch(() => { agenda.textContent = "Não consegui carregar a agenda."; });
+      cria("h2", p, "Meu dia");
+      const g = cria("div", p, undefined, "azulejos");
+      azulejo(g, "☑", "Pendências", pend.length ? pend.length + " a fazer" : "Tudo em dia", pend.slice(0, 3).map((r) => r.text).join(" · ") || "Nada esperando por você.", "Pendências", pend.length ? "#ffc857" : "#4dffa6");
+      azulejo(g, "♡", "Água hoje", agua + " de 8 copos", "Diga “bebi um copo de água”.", "Saúde", "#4cc9ff", agua / 8 * 100);
+      azulejo(g, "▤", "Saldo do mês", saldo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), fin.length + " lançamentos", "Finanças", saldo < 0 ? "#ff7b9a" : "#4dffa6");
+      azulejo(g, "✉", "Mensagens", String(dados.mensagens.length), "Recebidas recentemente.", "Briefing", "#b79cff");
+      azulejo(g, "☀", "Clima", (cfg.cidade || "–").split(",")[0], String(dados.clima || "").split(". ")[0].slice(0, 90), "Configurações", "#ffc857");
+      azulejo(g, "✚", "Serviços", ligados + " de " + total, ligados === total ? "Tudo funcionando." : "Toque para ver o que parou.", "Fontes de Dados", ligados === total ? "#4dffa6" : "#ff7b9a", total ? ligados / total * 100 : 0);
+      cria("h2", p, "O que você quer fazer?");
+      const a = cria("div", p, undefined, "azulejos");
+      azulejo(a, "✦", "Resumo", "Bom dia", "Ouça o resumo do seu dia.", () => pedir("bom dia"));
+      azulejo(a, "✎", "Conversar", "Escrever", "Peça algo digitando.", "Chat");
+      azulejo(a, "◐", "Visual", "Mudar cores", "Deixe a tela do seu jeito.", "Aparência");
+      azulejo(a, "♪", "Voz", voz?.vozes.find((v) => v.id === voz.voz)?.nome || "Escolher", "Troque a voz do JARVIS.", "Voz");
+      azulejo(a, "☺", "Pessoas", String(R.pessoas().length), "Cadastre quem usa e o rosto.", "Pessoas");
+      azulejo(a, "▣", "Outra tela", "Abrir", "Use em um segundo monitor.", () => abrirTela(1));
+    },
+    Chat(p) {
+      titulo(p, "CONVERSA", "Fale por texto");
+      const c = cartao(p), i = campo(c, "MENSAGEM", ""); i.placeholder = "Pergunte qualquer coisa ao JARVIS";
+      const caixa = cria("div", c); caixa.id = "conversa";
+      itens(caixa, registro.slice(-14), (t) => t, "");
+      i.onkeydown = (e) => { if (e.key === "Enter" && i.value.trim()) { fetch("/api/texto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto: i.value.trim() }) }); i.value = ""; } };
+    },
+    Briefing(p) {
+      titulo(p, "CENTRAL MATINAL", "Seu briefing do dia");
+      const agenda = [...dados.agenda, ...dados.lembretes.map((l) => l.join(" "))];
+      const m = cartao(p, "Resumo executivo falável", "Briefing matinal", "Lê agenda, mensagens, notícias, clima e mercado no modo voz, com os cartões.");
+      const chips = cria("div", m, undefined, "chips"); for (const x of cfg.modulos) cria("span", chips, x);
+      botao(m, "✦ Gerar agora", () => fetch("/api/texto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto: "bom dia" }) }), "principal");
+      botao(m, "Configurar", () => ir("Configurações"));
+      itens(cartao(p, "Próximos compromissos", "Agenda"), agenda, (t) => t, "Nada agendado.");
+      itens(cartao(p, "Triagem", "Caixa de entrada"), dados.mensagens, ([h, onde, quem, t]) => h + " · " + onde + " · " + quem + " — " + t, "Nenhuma mensagem.");
+      itens(cartao(p, "Radar", "Manchetes"), dados.noticias.slice(0, 8), ([fonte, t]) => fonte + " · " + t, "Buscando…");
+    },
+    Pessoas(p) {
+      titulo(p, "PERFIS", "Pessoas", "Cada pessoa tem nome, forma de tratamento, cidade e rosto. Quem for reconhecido é saudado pelo nome.");
+      cria("div", p, "Quem tiver o rosto cadastrado entra no JARVIS e vê o que ele mostra, inclusive as suas mensagens. Cadastre só quem pode ver.", "aviso");
+      const g = cria("div", p, undefined, "grade");
+      for (const pessoa of R.pessoas()) {
+        const c = cartao(g, pessoa.id === 1 ? "Dono" : "Convidado");
+        if (pessoa.foto) { const f = cria("img", c, undefined, "retrato"); f.src = pessoa.foto; f.alt = ""; }
+        const nome = campo(c, "NOME", pessoa.nome); nome.maxLength = 30;
+        const l = cria("label", c, "TRATAMENTO"), trato = cria("select", l);
+        for (const t of ["Senhor", "Senhora"]) { const o = cria("option", trato, t); o.value = t; o.selected = pessoa.trato === t; }
+        const cidade = campo(c, "CIDADE", pessoa.cidade);
+        cria("div", c, pessoa.amostras ? "● Rosto cadastrado em " + pessoa.data : "Sem rosto cadastrado", "mut");
+        botao(c, "Salvar", async (ev) => {
+          if (!(await autorizado())) return;
+          R.salvarPessoa({ id: pessoa.id, nome: nome.value.trim(), trato: trato.value, cidade: cidade.value.trim() });
+          if (pessoa.id === 1) R.ativar({ nome: nome.value.trim(), trato: trato.value, cidade: cidade.value.trim() });
+          ev.target.textContent = "Salvo ✓";
+        }, "principal");
+        botao(c, pessoa.amostras ? "Refazer rosto" : "Cadastrar rosto", async () => { if (await autorizado()) R.cadastrar(pessoa.id); });
+        if (pessoa.amostras) botao(c, "Apagar rosto", async () => { if (await autorizado() && confirm("Apagar o rosto cadastrado?")) { R.apagarRosto(pessoa.id); desenhar(); } });
+        if (pessoa.id !== 1) botao(c, "Remover pessoa", async () => { if (await autorizado() && confirm("Remover este perfil?")) { R.removerPessoa(pessoa.id); desenhar(); } });
+      }
+      botao(p, "＋ Adicionar pessoa", async () => { if (await autorizado()) { R.salvarPessoa({ nome: "" }); desenhar(); } }, "principal");
+    },
+    Voz(p) {
+      titulo(p, "ASSISTENTE", "Voz", "Vale a partir da próxima resposta.");
+      if (!voz) return void cria("div", p, "Não consegui carregar as vozes.", "mut");
+      const c = cartao(p), v = campo(c, "VELOCIDADE (0,8 a 1,2)", voz.velocidade, "range"); v.min = .8; v.max = 1.2; v.step = .05;
+      v.onchange = async () => { await enviar("/api/config", { velocidade: Number(v.value) }); voz.velocidade = Number(v.value); };
+      const g = cria("div", p, undefined, "grade");
+      for (const x of voz.vozes) {
+        const k = cartao(g, "", x.nome, x.descricao || "");
+        botao(k, voz.voz === x.id ? "Em uso ✓" : "Usar", async () => { const r = await enviar("/api/config", { voz: x.id }); if (r.ok) { voz.voz = x.id; desenhar(); } }, voz.voz === x.id ? "on" : "");
+      }
+    },
+    "Aparência"(p) {
+      titulo(p, "VISUAL", "Aparência", "Cores, tamanho e movimento da tela principal. Muda na hora.");
+      if (!principal) return semPrincipal(p);
+      const g = cria("div", p, undefined, "grade");
+      const a = cartao(g, "Tema", "Interface e cor");
+      espelho(a, "Interface", "skin"); espelho(a, "Cor da orbe e dos avisos", "tone");
+      const b = cartao(g, "Orbe", "Tamanho e movimento");
+      espelho(b, "Tamanho", "tamanho"); espelho(b, "Brilho", "brilhoSolar"); espelho(b, "Rotação", "ritmo");
+      const c = cartao(g, "Exibição", "O que aparece");
+      for (const [r, id] of [["Reduzir partículas", "leveSolar"], ["Reagir ao volume da voz", "reativa"], ["Exibir conversa e detalhes", "detSolar"], ["Exibir dicas de teclado", "dicasSolar"], ["Economizar bateria", "economia"]]) espelho(c, r, id);
+      const d = cartao(p, "PC e celular", "Visual compartilhado", "Salve aqui e aplique no outro aparelho.");
+      clicar(d, "Salvar visual", "exportarVisual", "resultadoVisual"); clicar(d, "Aplicar visual salvo", "importarVisual", "resultadoVisual"); clicar(d, "Restaurar original", "padraoSolar");
+    },
+    "Escuta e áudio"(p) {
+      titulo(p, "ÁUDIO", "Escuta e áudio", "Como o JARVIS ouve você e como a voz dele soa.");
+      if (!principal) return semPrincipal(p);
+      const g = cria("div", p, undefined, "grade");
+      const a = cartao(g, "Escuta", "Quando ele atende");
+      espelho(a, "Mãos livres com “Jarvis”", "livreSolar"); espelho(a, "Sempre ouvindo (sem dizer Jarvis)", "sempreSolar");
+      const b = cartao(g, "Microfone", "Aparelho de entrada");
+      espelho(b, "Microfone da gravação por espaço", "micro"); clicar(b, "Autorizar e atualizar", "listarMic", "micNota");
+      setTimeout(() => { const s = b.querySelector("select"), o = original("micro"); if (s && o) { s.textContent = ""; for (const x of o.options) s.add(new Option(x.text, x.value)); s.value = o.value; } }, 900);
+      const c = cartao(g, "Saída", "A voz dele");
+      espelho(c, "Estilo de voz", "estilo"); espelho(c, "Volume da resposta", "volSolar"); espelho(c, "Efeito robótico", "roboSolar");
+    },
+    Sistema(p) {
+      titulo(p, "SISTEMA", "Modelo e modos");
+      if (!principal) return semPrincipal(p);
+      const g = cria("div", p, undefined, "grade");
+      const a = cartao(g, "Cérebro", "Modelo Claude", "Trocar de modelo inicia outra conversa.");
+      espelho(a, "Modelo", "modeloSolar");
+      const b = cartao(g, "Modos", "Atalhos de uso");
+      espelho(b, "Modo Jogo", "jogo"); espelho(b, "Modo Call", "call"); espelho(b, "Silenciar avisos de mensagens", "silencio");
+      const c = cartao(g, "Proteção", "Trava de confirmações", "Modo combate dispensa as confirmações da trava, inclusive para pagamentos e dados sensíveis. “Bloquear” impede que ele seja ligado.");
+      espelho(c, "Bloquear modo combate", "proteger"); espelho(c, "Modo combate", "combate");
+      clicar(p, "Atualizar estado", "reler", "msgSolar");
+      botao(p, "Nova conversa", () => enviar("/api/reiniciar", {}));
+    },
+    "Conexões"(p) {
+      titulo(p, "INTEGRAÇÕES", "Conexões", "O que está ligado ao seu JARVIS. Chaves e senhas não aparecem aqui.");
+      window.desenharConexoes(cria("div", p), (destino) => ir(destino === "Briefing" ? "Configurações" : destino));
+      cartao(p, "", "Ainda não existem no JARVIS", "E-mail, casa inteligente, relógio de saúde e impressora 3D.");
+    },
+    Atalhos(p) {
+      titulo(p, "TECLADO E VOZ", "Atalhos");
+      const g = cria("div", p, undefined, "grade");
+      const t = cartao(g, "Teclado");
+      itens(t, [["Espaço", "segurar para falar"], ["T", "digitar"], ["H", "detalhes"], ["N", "nova conversa"], ["R", "voz robótica"], ["M", "mãos livres"], ["End", "sempre ouvindo"], ["Esc", "fechar"]], ([k, v]) => k + "  —  " + v, "");
+      itens(cartao(g, "Por voz"), ["Jarvis, bom dia", "Jarvis, como está o mercado?", "Jarvis, volume em 30", "Jarvis, vou jogar", "Jarvis, entrei na call", "Jarvis, reconhecimento facial"], (x) => x, "");
+    },
+    Telas(p) {
+      titulo(p, "MONITORES", "Telas e widgets", "Abra uma tela em outro monitor e arraste, redimensione ou escolha as peças em “Personalizar tela”.");
+      const g = cria("div", p, undefined, "grade");
+      for (const n of [1, 2, 3]) {
+        let salva = null; try { salva = JSON.parse(localStorage.getItem("jarvis.tela." + n)); } catch {}
+        const c = cartao(g, "Tela " + n, salva?.nome || "Centro de Comando " + n, salva ? Object.keys(salva.pecas || {}).length + " peças configuradas" : "Ainda não personalizada");
+        botao(c, "Abrir", () => abrirTela(n), "principal");
+        if (salva) botao(c, "Restaurar padrão", () => { localStorage.removeItem("jarvis.tela." + n); desenhar(); });
+      }
+      botao(cartao(p, "Tela principal", "HUD com o anel"), "Abrir o JARVIS", () => { voltar(); });
+    },
+    "Configurações"(p) {
+      titulo(p, "AJUSTES", "Configurações do briefing");
+      const r = cartao(p, "", "Radar e contexto", "Assuntos, localidade e fontes.");
+      const assuntos = campo(r, "ASSUNTOS DAS NOTÍCIAS (separados por vírgula)", cfg.assuntos.join(", "));
+      const sites = campo(r, "FONTES DE NOTÍCIAS (sites; vazio libera todas)", cfg.sites.join(", "));
+      const cidade = campo(r, "LOCALIDADE", cfg.cidade);
+      const quantas = campo(r, "NOTÍCIAS FALADAS POR ASSUNTO", cfg.quantas, "number"); quantas.min = 1; quantas.max = 5;
+      const a = cartao(p, "", "Agenda", "Endereço iCal secreto da sua agenda (Google Agenda: Configurações da agenda → Endereço secreto em formato iCal). Fica neste computador e é usado só para leitura.");
+      const ical = campo(a, "ENDEREÇO ICAL", cfg.ical, "url");
+      const f = cartao(p, "", "Briefing falado", "Módulos que entram no “bom dia”.");
+      const modulos = ["agenda", "mensagens", "noticias", "clima", "mercado"].map((m) => [m, marca(f, m, cfg.modulos.includes(m))]);
+      const fotos = marca(f, "Cartões com foto da matéria", cfg.fotos);
+      const lista = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
+      const salvar = botao(p, "Salvar", () => salvarCfg({ assuntos: lista(assuntos.value), sites: lista(sites.value), cidade: cidade.value,
+        quantas: Math.round(Number(quantas.value)) || 2, ical: ical.value, modulos: modulos.filter(([, c]) => c.checked).map(([m]) => m), fotos: fotos.checked }, salvar), "principal");
+    },
+    "Segurança"(p) {
+      titulo(p, "SEGURANÇA DO JARVIS", "Código e desbloqueio", "Processado e guardado só neste computador. É a tela de entrada do JARVIS: não substitui a senha do Windows, e uma foto pode enganar.");
+      const a = cartao(p, "", R.temCodigo() ? "● Código definido" : "Código não definido", "Pedido quando o rosto não é reconhecido e para mudar as pessoas.");
+      const antigo = R.temCodigo() ? campo(a, "CÓDIGO ATUAL", "", "password") : null;
+      const novo = campo(a, "NOVO CÓDIGO (4 a 8 números)", "", "password"); novo.maxLength = 8; novo.inputMode = "numeric";
+      botao(a, "Salvar código", async (ev) => {
+        if (antigo && !(await R.conferirCodigo(antigo.value))) return void (ev.target.textContent = "Código atual errado");
+        if (await R.definirCodigo(novo.value)) desenhar(); else ev.target.textContent = "Use de 4 a 8 números";
+      }, "principal");
+      const an = cartao(p, "", "Animação do desbloqueio", "O que aparece enquanto o JARVIS confere o rosto.");
+      const g = cria("div", an, undefined, "grade");
+      for (const [id, nome, texto] of R.animacoes) {
+        const c = cartao(g, "", nome, texto);
+        botao(c, R.config().animacao === id ? "Em uso ✓" : "Usar", () => { R.salvarConfig({ animacao: id }); desenhar(); }, R.config().animacao === id ? "on" : "");
+        botao(c, "▷ Ver como fica", () => R.previa(id));
+      }
+      const m = marca(cartao(p, "", "Voz do desbloqueio"), "Falar ao ativar e desativar o monitor", R.config().falar);
+      m.onchange = () => R.salvarConfig({ falar: m.checked });
+      itens(cartao(p, "", "Privacidade"), ["Rostos, lembretes e mensagens ficam neste computador.", "O que você pede é enviado ao Claude para ser respondido.",
+        "Vozes da Microsoft, ElevenLabs e Fish Audio são geradas fora; o Faber roda aqui.", "Ações que enviam ou apagam passam pela trava, salvo no modo combate."], (t) => t, "");
+    },
+    "Permissões"(p) {
+      titulo(p, "APARELHOS", "Microfone e câmera");
+      const c = cartao(p), saida = cria("div", c, "Toque para testar. Nada é gravado.", "mut");
+      for (const [rotulo, pedido] of [["Testar microfone", { audio: true }], ["Testar câmera", { video: true }]])
+        botao(c, rotulo, async () => {
+          try { const s = await navigator.mediaDevices.getUserMedia(pedido); saida.textContent = "Funcionando: " + s.getTracks()[0].label; s.getTracks().forEach((t) => t.stop()); }
+          catch { saida.textContent = "Sem acesso. Feche o que estiver usando o aparelho e permita no Windows."; }
+        }, "principal");
+    },
+    "Fontes de Dados"(p) {
+      titulo(p, "CENTRAL DE INTEGRAÇÕES", "Fontes de dados");
+      itens(cartao(p, "", "Serviços"), dados.servicos, ([n, ok]) => (ok ? "● ONLINE   " : "○ PARADO   ") + n, "—");
+      itens(cartao(p, "", "Públicas, sem chave"), ["Google Notícias e G1 (manchetes)", "wttr.in (clima)", "Yahoo Finance e AwesomeAPI (cotações)", cfg.ical ? "Sua agenda (iCal)" : "Agenda iCal: não configurada"], (t) => t, "");
+      cartao(p, "", "Ainda não ligadas", "E-mail, casa inteligente, relógio de saúde e impressora 3D.");
+    },
+    Financeiro(p) { titulo(p, "MERCADO", "Cotações de agora"); itens(cartao(p), dados.mercado.filter(Boolean), (t) => t, "Buscando…"); },
+    Monitoramento(p) {
+      titulo(p, "SISTEMA", "Telemetria"); const g = cria("div", p, undefined, "grade");
+      for (const [n, v] of Object.entries(dados.sistema)) { const c = cartao(g, n); cria("div", c, v == null ? "–" : v + "%", "grande"); }
+    },
+    Logs(p) { titulo(p, "SISTEMA", "Conversa recente"); itens(cartao(p), registro, (t) => t, "O que você disser a partir de agora aparece aqui."); },
+  };
+
+  extras = window.paginasExtras({ cria, cartao, botao, campo, marca, itens, titulo, principal, desenhar: () => desenhar() });
+  Object.assign(PAGINAS, extras);
+  FIXAS.push(...Object.keys(extras));  // com formulário aberto, não redesenha sozinho
+
+  function abrirTela(n) { window.open("/tela.html?n=" + n, "jarvis-tela-" + n, "width=900,height=1200"); }
+  function menu() {
+    const n = $("menu"); n.textContent = "";
+    // busca de página (Ctrl+K)
+    const busca = cria("input", n); busca.type = "text"; busca.id = "buscaMenu"; busca.placeholder = "Buscar…  Ctrl+K";
+    busca.oninput = () => filtrar(busca.value.trim().toLowerCase());
+    busca.onkeydown = (e) => { if (e.key === "Enter") [...n.querySelectorAll("button")].find((b) => b.style.display !== "none")?.click(); };
+    for (const [grupo, lista] of MENU) {
+      cria("h4", n, grupo);
+      for (const [nome, icone] of lista) {
+        const b = cria("button", n, undefined, nome === aba ? "on" : "");
+        cria("i", b, icone); cria("span", b, nome); b.title = AJUDA[nome] || nome;
+        b.onclick = () => {
+          if (nome === "Primeiros Passos") {
+            if (window.parent !== window && window.parent.abrirInicio) { window.parent.abrirInicio(); voltar(); }
+            else { localStorage.removeItem("jarvis.inicio-visto"); location.href = "/"; }
+            return;
+          }
+          ir(nome);
+        };
+      }
+    }
+    const mais = cria("button", n, completo ? "Mostrar só o essencial" : "Mostrar todas as opções", "mais");
+    mais.onclick = () => { completo = !completo; localStorage.setItem("jarvis.painel-completo", completo ? "1" : "0"); menu(); };
+    filtrar("");
+  }
+  // no modo simples só o essencial aparece; a busca sempre procura em tudo
+  function filtrar(q) {
+    for (const grupo of $("menu").querySelectorAll("h4")) {
+      let algum = false;
+      for (let b = grupo.nextElementSibling; b && b.tagName === "BUTTON" && !b.classList.contains("mais"); b = b.nextElementSibling) {
+        const nome = b.querySelector("span").textContent;
+        const ver = q ? (nome + " " + (AJUDA[nome] || "")).toLowerCase().includes(q) : completo || ESSENCIAIS.includes(nome) || nome === aba;
+        b.style.display = ver ? "" : "none"; algum ||= ver;
+      }
+      grupo.style.display = algum ? "" : "none";
+    }
+  }
+  function desenhar(quieto) {
+    if (!cfg || !dados) return;
+    const p = $("pagina"), rolagem = p.scrollTop; p.classList.toggle("quieto", quieto === true); p.textContent = ""; PAGINAS[aba](p);
+    p.scrollTop = quieto === true ? rolagem : 0;  // a atualização automática não pisca nem volta ao topo
+  }
+  async function atualizar() {
+    try {
+      const [c, d, v] = await Promise.all([fetch("/api/briefing-config"), fetch("/api/hud"), fetch("/api/config")]);
+      cfg = await c.json(); dados = await d.json(); voz = v.ok ? await v.json() : null;
+      if (!FIXAS.includes(aba)) desenhar(true);
+    } catch { $("pagina").textContent = "Sem conexão com o JARVIS."; }
+  }
+  const fonte = new EventSource("/api/eventos");
+  fonte.onmessage = (ev) => {
+    const e = JSON.parse(ev.data);
+    if (e.tipo === "voce") registro.push("Você: " + e.texto);
+    else if (e.tipo === "resposta" && e.texto) registro.push("JARVIS: " + e.texto);
+    else return;
+    const caixa = $("conversa");
+    if (caixa) { caixa.textContent = ""; itens(caixa, registro.slice(-14), (t) => t, ""); }
+  };
+  window.atualizarRosto = () => desenhar();
+  const pedida = decodeURIComponent(location.hash.slice(1));
+  aba = pedida === "rosto" ? "Pessoas" : PAGINAS[pedida] ? pedida : "Visão geral";
+  original("reler")?.click();  // lê o estado dos modos pra mostrar certo
+  original("listarMic") && window.parent.jarvisAjustes?.();
+  menu();
+  atualizar().then(desenhar);
+  $("sair").onclick = () => voltar();
+  addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "k") { e.preventDefault(); $("buscaMenu")?.focus(); } if (e.key === "Escape") voltar(); });
+  // quem está usando: muda os dados e os ajustes mostrados (o desbloqueio por rosto troca sozinho)
+  const sel = $("perfilAtivo");
+  for (const x of R.pessoas()) { const o = cria("option", sel, x.nome || "Pessoa " + x.id); o.value = x.id; }
+  sel.value = Number(localStorage.getItem("jarvis.ativa")) || 1;
+  sel.onchange = () => { localStorage.setItem("jarvis.ativa", sel.value); window.parent.jarvisAjustesVisuais?.aplicar(); desenhar(); };
+  const relogio = () => { const d = new Date(); $("relogio").textContent = d.toLocaleTimeString("pt-BR"); $("data").textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }).toUpperCase(); };
+  relogio(); setInterval(relogio, 1000);
+  const anel = $("mini").getContext("2d");
+  (function gira(t) { anel.clearRect(0, 0, 92, 92); window.desenharAnel?.(anel, 46, 46, 34, t / 1100, .08, "parado", true); requestAnimationFrame(gira); })(0);
+  setInterval(atualizar, 20000);
+})();
+</script>
+<script src="/painel-fx.js"></script>
+</body>
+</html>

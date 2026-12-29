@@ -1,0 +1,23 @@
+// Grava uma chave, uma ativação e a parte pública de teste para o Python conferir.
+import assert from "node:assert";
+import { generateKeyPairSync } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { ativar, admin, gerarChave } from "./site-completo/nucleo.mjs";
+const jwk = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ format: "jwk" });
+const num = (v) => BigInt("0x" + Buffer.from(v, "base64url").toString("hex")).toString();
+const env = { CHAVE_PRIVADA: `{"n": ${num(jwk.n)}, "d": ${num(jwk.d)}}`, SENHA_ADMIN: "senha-de-teste-123" };
+const chave = gerarChave("a@e.com", env.CHAVE_PRIVADA);
+const m = new Map([["a".repeat(32), { email: "a@e.com", chave, quando: "2026-12-28" }]]);
+const loja = { get: async (i) => m.get(i) ?? null, set: async (i, v) => m.set(i, v), del: async (i) => m.delete(i), keys: async () => [...m.keys()] };
+let ip = 0;
+const chamar = async (f, corpo) => { const r = await f(new Request("http://x", { method: "POST", headers: { "x-forwarded-for": String(++ip) }, body: JSON.stringify(corpo) }), loja, env); return [r.status, await r.json()]; };
+const pc1 = "1".repeat(64), pc2 = "2".repeat(64);
+const [s1, r1] = await chamar(ativar, { chave, pc: pc1 });
+assert.equal(s1, 200);
+assert.equal((await chamar(ativar, { chave, pc: pc1 }))[0], 200, "mesmo PC pode reativar");
+assert.equal((await chamar(ativar, { chave, pc: pc2 }))[0], 409, "outro PC é recusado");
+assert.equal((await chamar(ativar, { chave: chave.slice(0, -4) + "AAAA", pc: pc2 }))[0], 400);
+await chamar(admin, { senha: env.SENHA_ADMIN, acao: "soltar", id: "a".repeat(32) });
+assert.equal((await chamar(ativar, { chave, pc: pc2 }))[0], 409, "ninguém libera outro PC");
+writeFileSync(process.argv[2], JSON.stringify({ n: num(jwk.n), chave, ativacao: r1.ativacao, pc: pc1 }));
+console.log("ativação no servidor: tudo certo");

@@ -1,0 +1,91 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>JARVIS · Oficina 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#063574,#010918 78%);font:14px Segoe UI,system-ui;color:#e2f5ff}
+main{position:fixed;inset:0}canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+header,footer{position:absolute;left:16px;right:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{top:12px}footer{bottom:10px;font-size:12px;color:#b7defb;background:#04112dca;border-radius:8px;padding:10px}
+button,label{color:#a6eeff;border:1px solid #2a7dba;background:#031836dc;border-radius:8px;padding:8px 11px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{background:#046664;color:white}video{position:absolute;bottom:58px;right:10px;width:110px;transform:scaleX(-1);border:1px solid cyan;border-radius:8px}
+</style><main></main><header><label>Importar STL<input type="file" hidden accept=".stl" id="file"></label><button id="wire">Malha</button><button id="reset">Centralizar</button><button id="hands" aria-pressed="false">Ativar câmera para gestos</button></header>
+<video muted playsinline hidden></video><footer id="state">Carregando visualizador 3D local…</footer>
+<script type="module">
+import * as T from './three.module.min.js';
+import {STLLoader} from './STLLoader.js';
+const $=id=>document.getElementById(id),note=t=>$('state').textContent=t;
+const video=document.querySelector('video'),scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.1,80);
+let renderer;
+try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}catch(e){note("WebGL indisponível. Confira a aceleração gráfica do WebView.");throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+const el=renderer.domElement;document.querySelector('main').append(el);
+const mat=new T.MeshStandardMaterial({color:0x34bfff,metalness:.35,roughness:.35,side:T.DoubleSide});
+const obj=new T.Mesh(new T.TorusKnotGeometry(.80,.25,144,18),mat);
+scene.add(obj,new T.HemisphereLight(0xceffff,0x184278,1.75));
+const light=new T.DirectionalLight(0x8ffaff,3.2);light.position.set(4,3,5);scene.add(light);
+const grid=new T.GridHelper(12,24,0x399ade,0x0f4981);grid.position.y=-1.7;scene.add(grid);
+function draw(){renderer.render(scene,camera)}
+function center(){camera.position.z=5.5;obj.rotation.set(-.35,.25,0);draw()}
+function resize(){camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);draw()}
+center();resize();window.onresize=resize;
+$('reset').onclick=center;$('wire').onclick=()=>{mat.wireframe=!mat.wireframe;draw()};
+let previous;
+el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);previous=[e.clientX,e.clientY]};
+el.onlostpointercapture=()=>previous=null;
+function rotate(x,y){obj.rotation.y+=x;obj.rotation.x+=y;draw()}
+el.onpointermove=e=>{if(previous){rotate((e.clientX-previous[0])*.013,(e.clientY-previous[1])*.013);previous=[e.clientX,e.clientY]}};
+function zoom(v){camera.position.z=Math.max(2.3,Math.min(13,v));draw()}
+el.onwheel=e=>{e.preventDefault();zoom(camera.position.z+e.deltaY*.004)};
+note("Arraste para girar e use a roda para ampliar. A câmera só é ligada pelo botão. Processamento local.");
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(f.size>16000000||!f.name.toLowerCase().endsWith('.stl'))return note("Escolha um STL de até 16 MB.");
+ try{
+  const data=await f.arrayBuffer();
+  if(data.byteLength<84)throw Error();
+  const count=new DataView(data).getUint32(80,true);
+  if(84+50*count!==data.byteLength&&!/^\s*solid/i.test(new TextDecoder().decode(data.slice(0,32))))throw Error();
+  const geom=new STLLoader().parse(data);geom.center();geom.computeBoundingSphere();
+  const r=geom.boundingSphere.radius;if(!Number.isFinite(r)||r<=0)throw Error();
+  geom.scale(1.4/r,1.4/r,1.4/r);geom.computeVertexNormals();obj.geometry.dispose();obj.geometry=geom;center();
+  note(f.name+" · "+Math.floor(geom.attributes.position.count/3)+" triângulos · arquivo local");
+ }catch{note("Não consegui ler a geometria do STL.")}
+};
+let token=0,model=null,last=null,frame=0,active=false;
+function stop(){
+ token++;active=false;cancelAnimationFrame(frame);last=null;
+ video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;video.hidden=true;
+ model?.close();model=null;$('hands').textContent="Ativar câmera para gestos";$('hands').setAttribute('aria-pressed','false')
+}
+function loop(t){
+ if(!active||!model)return;
+ try{
+ if(!last||t-last.t>70){
+  const p=model.detectForVideo(video,t).landmarks[0];
+  if(p){
+   const d=Math.hypot(p[4].x-p[8].x,p[4].y-p[8].y);
+   if(last&&t-last.t<400){rotate((last.x-p[9].x)*5,(p[9].y-last.y)*5);zoom(camera.position.z+(last.d-d)*8)}
+   last={t,x:p[9].x,y:p[9].y,d}
+  }else last=null;
+ }
+ frame=requestAnimationFrame(loop);
+ }catch{stop();note("Leitura interrompida. Câmera desligada.")}
+}
+$('hands').onclick=async()=>{
+ if(active){stop();note("Câmera desligada.");return}
+ active=true;const id=++token;
+ $('hands').textContent="Desligar câmera";$('hands').setAttribute('aria-pressed','true');note("Preparando o reconhecimento local…");
+ try{
+ const {FilesetResolver,HandLandmarker}=await import('./vision.js');
+ const files=await FilesetResolver.forVisionTasks(new URL('./',location.href).href.replace(/\/$/,''));
+ if(id!==token)return;
+ const task=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL('hand_landmarker.task',location.href).href},runningMode:"VIDEO",numHands:1});
+ if(id!==token){task.close();return}
+ model=task;
+ const stream=await navigator.mediaDevices.getUserMedia({video:{width:480,height:360},audio:false});
+ if(id!==token){stream.getTracks().forEach(t=>t.stop());return}
+ video.srcObject=stream;video.hidden=false;await video.play();if(id!==token)return;
+ note("Câmera ativa · mova a mão para girar e afaste o polegar do indicador para aproximar.");
+ frame=requestAnimationFrame(loop)
+ }catch{if(id===token){stop();note("Câmera ou rastreamento indisponível. Use o mouse.")}}
+};
+window.onpagehide=stop;document.onvisibilitychange=()=>{if(document.hidden&&active){stop();note("Câmera desligada ao sair.")}};
+</script></html>

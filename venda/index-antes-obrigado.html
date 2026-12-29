@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS — o comando de voz do seu computador</title>
+<meta name="description" content="Assistente de voz para Windows: abre programas, cuida de lembretes, lê mensagens e resume o seu dia.">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#03060c;color:#d6e8fb;font:17px/1.65 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 500px at 75% 0,#0b3a5c99,transparent),radial-gradient(700px 500px at 0 60%,#1b1a4d66,transparent),linear-gradient(#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px}
+a{color:#5ee7ff;text-decoration:none}
+nav,section,footer{max-width:1100px;margin:auto;padding:0 22px}
+nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding-top:20px;font-size:14px}nav b{letter-spacing:.4em;color:#5ee7ff;margin-right:auto}
+section{padding-top:110px}
+h1{font-size:clamp(2.6rem,6.5vw,4.8rem);line-height:1.04;margin:.25em 0;color:#fff;font-weight:800}
+h1 span{background:linear-gradient(90deg,#5ee7ff,#ffc46b);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.15;margin:4px 0 8px;color:#fff}
+.olho{font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:#ffc46b}
+.sub{color:#8fa9c4;margin:0 0 6px;max-width:620px}.centro{text-align:center}.centro .sub{margin-inline:auto}
+.btn,button{display:inline-block;background:#5ee7ff;color:#03131b;font:700 16px "Segoe UI",system-ui,sans-serif;border:1px solid #5ee7ff;border-radius:8px;padding:13px 26px;cursor:pointer;margin:14px 10px 0 0}
+.btn.v{background:transparent;color:#5ee7ff;border-color:#27506b}
+nav{position:relative;z-index:2}
+.hero{position:relative;max-width:none;min-height:100vh;display:flex;align-items:center;margin-top:-64px;padding-top:80px;padding-bottom:70px;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.txt{position:relative;width:100%;max-width:1056px;margin:auto}
+.txt>*{animation:sobe .9s cubic-bezier(.2,.8,.2,1) both}
+.txt>:nth-child(2){animation-delay:.15s}.txt>:nth-child(3){animation-delay:.3s}.txt>:nth-child(4){animation-delay:.45s}.txt>:nth-child(5){animation-delay:.6s}
+.hero h1{font-size:clamp(3rem,7.6vw,6rem);text-shadow:0 0 30px #03060c}
+.hero h1 span{display:inline-block;text-shadow:none;background:linear-gradient(90deg,#5ee7ff,#ffc46b,#c58bff,#5ee7ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;animation:brilho 7s linear infinite;filter:drop-shadow(0 0 24px #2bb8ff55)}
+.hero .sub{font-size:1.15rem;max-width:480px;text-shadow:0 0 12px #03060c}
+.terminal{max-width:480px;min-height:92px;margin-top:18px;padding:14px 18px;border:1px solid #27506b;border-radius:12px;background:#050b14cc;backdrop-filter:blur(8px);font:15px/1.7 ui-monospace,Consolas,monospace}
+.terminal b{color:#ffc46b;font-weight:400}.terminal span{display:block;color:#5ee7ff}
+.terminal i{display:inline-block;width:8px;height:16px;margin-left:3px;vertical-align:-2px;background:#5ee7ff;animation:pisca .9s steps(1) infinite}
+.hero .btn:not(.v){animation:aura 2.4s ease-in-out infinite}
+.desce{position:absolute;bottom:18px;left:50%;translate:-50%;font:11px ui-monospace,Consolas,monospace;letter-spacing:.35em;color:#8fa9c4;animation:flutua 2s ease-in-out infinite}
+.oculto{opacity:0;transform:translateY(36px)}.ve{opacity:1;transform:none;transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes sobe{from{opacity:0;transform:translateY(34px)}}@keyframes brilho{to{background-position:300% 0}}
+@keyframes pisca{50%{opacity:0}}@keyframes aura{50%{box-shadow:0 0 34px #5ee7ffcc}}@keyframes flutua{50%{transform:translateY(8px)}}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin-top:30px}
+.c{position:relative;background:linear-gradient(160deg,#0c1724e6,#070d17e6);border:1px solid #18324a;border-radius:14px;padding:22px}
+.c::before{content:"";position:absolute;top:-1px;left:-1px;width:26px;height:26px;border:solid #5ee7ff;border-width:2px 0 0 2px;border-radius:14px 0 0 0}
+.c h3{margin:6px 0;font-size:1.08rem;color:#fff}.c p{margin:0;color:#9fb6cf;font-size:15px}.n{font:600 12px ui-monospace,Consolas,monospace;color:#5ee7ff}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.fala p{padding:13px 18px;border-radius:14px;background:#0b1522;border:1px solid #18324a;margin:12px 0}.fala .eu{margin-left:56px;background:#112d47}.fala .ele{margin-right:56px}
+.onda{display:flex;gap:4px;align-items:center;height:46px;justify-content:center}.onda i{width:4px;height:10px;background:#5ee7ff;border-radius:4px;animation:som 1.1s ease-in-out infinite}
+@keyframes som{50%{height:42px;background:#ffc46b}}
+.tela{margin-top:30px;border:1px solid #27506b;border-radius:16px;background:#050b14;overflow:hidden;box-shadow:0 30px 80px #000a,0 0 60px #2bb8ff1f}
+.abas{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:1px solid #18324a;align-items:center}
+.abas button{margin:0;padding:8px 16px;font-size:14px;background:transparent;color:#8fa9c4;border-color:transparent}.abas button[aria-selected=true]{color:#03131b;background:#5ee7ff}
+.abas small{margin-left:auto}.painel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding:16px;min-height:190px}.painel[hidden]{display:none}
+.barra{height:6px;border-radius:6px;background:#122437;margin-top:12px}.barra i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#5ee7ff,#ffc46b)}
+.tabela{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:26px}td,th{border-bottom:1px solid #18324a;padding:14px 12px;text-align:left}th{color:#8fa9c4;font-weight:600}td:last-child,th:last-child{background:#0b2233;color:#5ee7ff}
+.voz{list-style:none;padding:0;margin:28px 0 0}.voz li{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 0;border-bottom:1px solid #18324a}.voz b{color:#fff}.voz span{color:#8fa9c4}
+.plano{max-width:480px;margin:30px auto;border-color:#5ee7ff;box-shadow:0 0 70px #2bb8ff30;text-align:center;padding:32px}
+.preco{font-size:3.8rem;font-weight:800;color:#fff;line-height:1.1}
+.plano ul{text-align:left;color:#b8cce2;padding-left:20px}
+input{width:100%;font:inherit;padding:13px;border-radius:8px;border:1px solid #27506b;background:#060d17;color:inherit;margin-top:10px}
+.plano button{width:100%;margin:14px 0 6px}small{color:#7f98b3}
+details{margin:8px 0;border-bottom:1px solid #18324a;padding:10px 0}summary{cursor:pointer;color:#fff}
+footer{padding-top:80px;padding-bottom:46px;font-size:15px;color:#8fa9c4}
+@media(max-width:800px){.hero,.duas,.voz li{grid-template-columns:1fr}.voz li{gap:4px}section{padding-top:76px}nav a{display:none}}
+/* animações próprias da loja */
+#progresso{position:fixed;top:0;left:0;height:3px;width:100%;z-index:9;transform-origin:0 0;transform:scaleX(0);background:linear-gradient(90deg,#5ee7ff,#c58bff,#ffc46b)}
+.fita{overflow:hidden;border-block:1px solid #18324a;padding:14px 0;margin-top:40px;mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.fita div{display:flex;gap:14px;width:max-content;animation:desliza 32s linear infinite}.fita+.fita{margin-top:0;border-top:0}.fita+.fita div{animation-direction:reverse;animation-duration:40s}
+.fita span{white-space:nowrap;border:1px solid #27506b;border-radius:99px;padding:7px 18px;color:#9fdcff;font:14px ui-monospace,Consolas,monospace}
+.fita:hover div{animation-play-state:paused}@keyframes desliza{to{transform:translateX(-50%)}}
+.g .c,.painel .c{--x:50%;--y:50%;transition:transform .18s,border-color .3s,opacity .7s}
+.g .c::after,.painel .c::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--x) var(--y),#5ee7ff26,transparent 70%)}
+.g .c:hover,.painel .c:hover{border-color:#5ee7ff88}.g .c:hover::after,.painel .c:hover::after{opacity:1}
+.fluxo{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:44px}
+.fluxo::before{content:"";position:absolute;left:8%;right:8%;top:31px;height:2px;background:#18324a}
+.pulso{position:absolute;top:26px;left:8%;width:12px;height:12px;border-radius:50%;background:#ffc46b;box-shadow:0 0 18px 6px #ffc46b88;animation:percorre 5s ease-in-out infinite}
+@keyframes percorre{to{left:91%}}
+.passo{position:relative;text-align:center}.passo b{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;border-radius:50%;border:1px solid #27506b;background:#07101c;color:#5ee7ff;font-size:24px;transition:.4s}
+.passo.aceso b{background:#5ee7ff;color:#03131b;box-shadow:0 0 36px #5ee7ffaa;transform:scale(1.12)}.passo p{color:#8fa9c4;font-size:15px;margin:0}
+.barra i{transform-origin:left;animation:enche 1.2s cubic-bezier(.2,.8,.2,1)}@keyframes enche{from{transform:scaleX(0)}}
+.painel:not([hidden])>.c{animation:sobe .5s both}.painel>.c:nth-child(2){animation-delay:.08s}.painel>.c:nth-child(3){animation-delay:.16s}
+.plano{position:relative;isolation:isolate}
+.plano::after{content:"";position:absolute;inset:-2px;z-index:-1;border-radius:16px;padding:2px;background:conic-gradient(from var(--giro),#5ee7ff,#c58bff,#ffc46b,#5ee7ff);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:roda 6s linear infinite}
+@property --giro{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes roda{to{--giro:360deg}}
+@media(max-width:800px){.fluxo{grid-template-columns:1fr}.fluxo::before,.pulso{display:none}}
+/* seções extras */
+h2 em{font-style:normal;background:linear-gradient(90deg,#5ee7ff,#ffc46b,#c58bff,#5ee7ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 6s linear infinite}
+.orbita{position:relative;width:min(420px,80vw);aspect-ratio:1;margin:auto}
+.anel{position:absolute;inset:8%;border:1px dashed #27506b;border-radius:50%;animation:gira 40s linear infinite}.anel+.anel{inset:26%;animation-direction:reverse;border-color:#5ee7ff66}
+.nucleo{position:absolute;inset:37%;border-radius:50%;background:radial-gradient(#dffbff,#2bb8ff 45%,#0a2a55 75%);animation:bate 2.6s ease-in-out infinite}
+.sat{position:absolute;inset:0;animation:gira 26s linear infinite;animation-delay:calc(var(--i)*-26s/6)}
+.sat span{position:absolute;top:8%;left:50%;translate:-50% -50%}
+.sat b{display:block;padding:7px 13px;border:1px solid #27506b;border-radius:30px;background:#081320;font-size:13px;color:#5ee7ff;white-space:nowrap;animation:gira 26s linear infinite reverse;animation-delay:calc(var(--i)*-26s/6)}
+.barras{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px}.barras i{flex:1;border-radius:5px 5px 0 0;transform-origin:bottom;background:linear-gradient(#5ee7ff,#0d3a5c);animation:sobedesce 2.4s ease-in-out infinite}
+.linha path{stroke-dasharray:600;animation:traco 4s ease-in-out infinite}
+.sol{width:70px;height:70px;margin:18px auto;border-radius:50%;background:#ffc46b;box-shadow:0 0 40px #ffc46b;animation:bate 2.4s ease-in-out infinite}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;text-align:center}.numeros strong{display:block;font-size:4.6rem;line-height:1.1;background:linear-gradient(90deg,#5ee7ff,#c58bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.filtros button{margin:6px 4px 0;padding:8px 16px;font-size:14px;background:transparent;color:#8fa9c4;border-color:#18324a}.filtros button[aria-selected=true]{color:#03131b;background:#5ee7ff}
+.con[hidden]{display:none}.selo{font-size:13px;color:#7dffb0}.selo::before{content:"●";margin-right:6px;display:inline-block;animation:pisca 1.6s infinite}
+@property --v{syntax:"<number>";inherits:false;initial-value:0}
+.medidor{width:130px;aspect-ratio:1;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#08111d 58%,transparent 59%),conic-gradient(#5ee7ff calc(var(--v)*1%),#18324a 0);font-weight:800;font-size:1.5rem;color:#fff;transition:--v 1.8s ease-out}
+.jornada{position:relative;margin-top:36px;padding-left:46px}.jornada::before{content:"";position:absolute;left:13px;top:0;width:3px;height:100%;background:linear-gradient(#5ee7ff,#c58bff,#ffc46b,#5ee7ff);background-size:100% 300%;box-shadow:0 0 18px #5ee7ff;animation:corre 5s linear infinite}
+.jornada .c{margin-bottom:18px;text-align:left}.jornada .c>i{position:absolute;left:-40px;top:26px;width:15px;height:15px;border-radius:50%;background:#5ee7ff;animation:aura 2s infinite}
+.manifesto{font-size:clamp(1.6rem,4vw,2.7rem);line-height:1.35;font-weight:700}.manifesto span{opacity:.12;transition:opacity .5s}.manifesto span.on{opacity:1}
+#pausa{position:fixed;right:14px;bottom:14px;z-index:15;margin:0;padding:8px 14px;font-size:13px;background:#07101be6;color:#5ee7ff;border-color:#27506b}
+.parado *,.parado *::before,.parado *::after{animation-play-state:paused!important}
+@keyframes gira{to{transform:rotate(360deg)}}@keyframes bate{50%{transform:scale(1.13);box-shadow:0 0 60px #2bb8ffaa}}
+/* mapa de conexões */
+.hub{display:grid;grid-template-columns:1.25fr .9fr;gap:30px;align-items:center;margin-top:20px}
+.mapa{position:relative;width:100%;max-width:560px;aspect-ratio:1;margin:auto}.mapa svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mapa line{stroke:#1d3a55;stroke-width:.35;stroke-dasharray:1.2 2;transition:.4s}
+.mapa line.on{stroke:#5ee7ff;stroke-dasharray:4 3;animation:fluxoluz .7s linear infinite}
+.mapa line.sel{stroke:#ffc46b;stroke-width:.9}
+.no{position:absolute;translate:-50% -50%;width:19%;aspect-ratio:1;margin:0;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#07101c;border:1px solid #27506b;color:#8fa9c4;font:600 clamp(9px,1.4vw,12px)/1.2 "Segoe UI",sans-serif;animation:pairar 4s ease-in-out infinite}
+.no:hover{transform:scale(1.12)}.no span{font-size:clamp(16px,3vw,26px)}.no.on{color:#fff;border-color:#5ee7ff;box-shadow:0 0 22px #2bb8ff66}.no.sel{border-color:#ffc46b;box-shadow:0 0 34px #ffc46baa}
+.no.fora,.mapa line.fora{opacity:.12;pointer-events:none}
+.miolo{position:absolute;left:50%;top:50%;translate:-50% -50%;width:24%;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1.1;background:radial-gradient(#0f4a70,#061426 70%);border:2px solid #5ee7ff;animation:bate 2.6s ease-in-out infinite}
+.miolo b{font-size:clamp(20px,3.4vw,34px);color:#fff}.miolo small{color:#9fdcff}
+.miolo::before,.miolo::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:1px solid #5ee7ff;animation:eco 2.8s ease-out infinite}.miolo::after{animation-delay:1.4s}
+.ficha{min-height:340px}.ficha .icone{display:block;font-size:54px;animation:boia 3s ease-in-out infinite}.ficha .frase{margin:14px 0;padding:10px 14px;border-left:3px solid #ffc46b;background:#081320;color:#d6e8fb;font-family:ui-monospace,Consolas,monospace}
+.ficha .estado{color:#8fa9c4;font-size:14px}.ficha .estado.on{color:#7dffb0}.ficha.troca>*{animation:sobe .4s both}
+/* mais movimento */
+h2::after{content:"";display:block;width:70px;height:3px;margin-top:10px;border-radius:3px;background:linear-gradient(90deg,#5ee7ff,#ffc46b);animation:estica 3s ease-in-out infinite}.centro h2::after{margin-inline:auto}
+.g .c{animation:boia 6s ease-in-out infinite}.g .c:nth-child(2n){animation-delay:-2s}.g .c:nth-child(3n){animation-delay:-4s}
+.btn{transition:translate .2s,transform .2s}
+.luz{position:fixed;left:0;top:0;width:380px;height:380px;margin:-190px 0 0 -190px;border-radius:50%;pointer-events:none;z-index:8;background:radial-gradient(#5ee7ff1c,transparent 65%);mix-blend-mode:screen;transition:translate .15s ease-out}
+.cadente{position:fixed;z-index:-1;width:150px;height:2px;rotate:35deg;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,#bff6ff);animation:cai 7s linear infinite}
+.toque{position:fixed;z-index:30;width:20px;height:20px;margin:-10px;border-radius:50%;border:2px solid #5ee7ff;pointer-events:none;animation:eco2 .6s ease-out forwards}
+tr{transition:background .3s}tr:hover{background:#0b2233}
+@keyframes fluxoluz{to{stroke-dashoffset:-7}}@keyframes boia{50%{translate:0 -8px}}@keyframes pairar{50%{translate:-50% calc(-50% - 8px)}}
+@keyframes eco{to{transform:scale(2.2);opacity:0}}@keyframes eco2{to{transform:scale(5);opacity:0}}
+@keyframes estica{50%{width:150px}}@keyframes cai{0%{opacity:0;transform:translateX(0)}4%{opacity:1}18%,100%{opacity:0;transform:translateX(520px)}}
+@media(max-width:800px){.hub{grid-template-columns:1fr}.mapa{width:90%}.no{width:21%}.miolo small{font-size:10px}}
+@keyframes sobedesce{50%{transform:scaleY(.45)}}@keyframes traco{0%{stroke-dashoffset:600}60%,100%{stroke-dashoffset:0}}@keyframes corre{to{background-position:0 300%}}
+</style></head><body>
+<div id="progresso" aria-hidden="true"></div>
+<nav><b>JARVIS</b><a href="#recursos">Recursos</a><a href="#central">Central</a><a href="#voz">Comandos</a><a href="#legal">Termos e privacidade</a><a href="#plano">Comprar</a></nav>
+
+<section class="hero">
+<canvas id="ceu" aria-hidden="true"></canvas>
+<div class="txt"><div class="olho">Assistente de voz para Windows</div>
+<h1>Você fala.<br><span>O PC obedece.</span></h1>
+<p class="sub">Programas, mensagens, lembretes e o resumo do seu dia, sem tirar a mão do café.</p>
+<div class="terminal" aria-hidden="true"><b>›</b> <em id="digita"></em><i></i><span id="resposta"></span></div>
+<div><a class="btn" href="#plano">Quero o meu JARVIS</a><a class="btn v" href="#central">Ver por dentro</a></div></div>
+<div class="desce" aria-hidden="true">ROLE ▾</div>
+</section>
+
+<div class="fita" aria-hidden="true"><div><span>“abre o Spotify”</span><span>“me atualiza”</span><span>“modo jogo”</span><span>“quanto está o dólar?”</span><span>“abaixa o volume”</span><span>“o que tenho pra hoje?”</span><span>“abre o Spotify”</span><span>“me atualiza”</span><span>“modo jogo”</span><span>“quanto está o dólar?”</span><span>“abaixa o volume”</span><span>“o que tenho pra hoje?”</span></div></div>
+<div class="fita" aria-hidden="true"><div><span>“lê minhas mensagens”</span><span>“me lembra às 18h30”</span><span>“como está o clima?”</span><span>“anota essa ideia”</span><span>“pausa a música”</span><span>“bebi um copo de água”</span><span>“lê minhas mensagens”</span><span>“me lembra às 18h30”</span><span>“como está o clima?”</span><span>“anota essa ideia”</span><span>“pausa a música”</span><span>“bebi um copo de água”</span></div></div>
+
+<section id="recursos"><div class="olho">O que ele faz</div><h2>Um comando só para o dia inteiro</h2>
+<p class="sub">Cada módulo responde por voz e mostra na tela o que importa.</p>
+<div class="g">
+<div class="c"><span class="n">01</span><h3>Programas e sites</h3><p>Abre o que você pedir, sem procurar no menu.</p></div>
+<div class="c"><span class="n">02</span><h3>Mensagens</h3><p>Lê o que chegou no WhatsApp e só envia depois do seu "confirma".</p></div>
+<div class="c"><span class="n">03</span><h3>Lembretes e rotinas</h3><p>Avisa na hora certa e repete tarefas todos os dias.</p></div>
+<div class="c"><span class="n">04</span><h3>Seu dia</h3><p>Clima, notícias e cotações em um único pedido.</p></div>
+<div class="c"><span class="n">05</span><h3>Controle do PC</h3><p>Volume, modo jogo, mouse e teclado por voz.</p></div>
+<div class="c"><span class="n">06</span><h3>Painel pessoal</h3><p>Pendências, saúde, finanças e contatos num só lugar.</p></div>
+<div class="c"><span class="n">07</span><h3>Telas explicativas</h3><p>Passos, comparações e números desenhados enquanto ele fala.</p></div>
+<div class="c"><span class="n">08</span><h3>Globo ao vivo</h3><p>Estação espacial, terremotos e clima pelo mundo.</p></div>
+</div></section>
+
+<section class="duas">
+<div><div class="olho">Núcleo de contexto</div><h2>Um centro. <em>Tudo ligado nele.</em></h2>
+<p class="sub">Lembretes, mensagens, saúde, finanças e notícias giram em torno de um único comando: a sua voz.</p></div>
+<div class="orbita" aria-hidden="true"><div class="anel"></div><div class="anel"></div><div class="nucleo"></div>
+<div class="sat" style="--i:0"><span><b>Lembretes</b></span></div><div class="sat" style="--i:1"><span><b>Mensagens</b></span></div><div class="sat" style="--i:2"><span><b>Finanças</b></span></div><div class="sat" style="--i:3"><span><b>Saúde</b></span></div><div class="sat" style="--i:4"><span><b>Notícias</b></span></div><div class="sat" style="--i:5"><span><b>Automações</b></span></div></div>
+</section>
+
+<section class="centro"><div class="olho">Briefing</div><h2>Diga "bom dia" <em>e ouça o seu dia</em></h2>
+<div class="g">
+<div class="c"><span class="n">01</span><h3>Clima</h3><p>Agora, mínima, máxima e chance de chuva.</p></div>
+<div class="c"><span class="n">02</span><h3>Mensagens</h3><p>Quem escreveu e o que quer.</p></div>
+<div class="c"><span class="n">03</span><h3>Notícias</h3><p>As manchetes do dia no Brasil e no mundo.</p></div>
+<div class="c"><span class="n">04</span><h3>Cotações</h3><p>Dólar e bitcoin com a variação.</p></div>
+</div></section>
+
+<section class="centro"><div class="olho">Interface viva</div><h2>A resposta <em>ganha forma</em></h2>
+<p class="sub">Cartões surgem na tela enquanto ele fala. Valores ilustrativos.</p>
+<div class="g">
+<div class="c"><span class="n">CLIMA</span><div class="sol"></div><h3>24° e céu aberto</h3></div>
+<div class="c"><span class="n">SEMANA</span><div class="barras"><i style="height:45%"></i><i style="height:70%;animation-delay:.2s"></i><i style="height:55%;animation-delay:.4s"></i><i style="height:90%;animation-delay:.6s"></i><i style="height:65%;animation-delay:.8s"></i><i style="height:80%;animation-delay:1s"></i></div></div>
+<div class="c"><span class="n">COTAÇÃO</span><svg class="linha" viewBox="0 0 220 110" width="100%" fill="none" stroke="#ffc46b" stroke-width="3"><path d="M5 90 35 70 60 80 90 45 120 60 150 30 180 42 215 12"/></svg></div>
+</div></section>
+
+<section class="duas">
+<div><div class="olho">Conversa</div><h2>Peça como pediria a um assistente de verdade</h2>
+<p class="sub">Sem decorar código. Ele entende a frase, age e responde.</p>
+<div class="onda" aria-hidden="true"><i></i><i style="animation-delay:.1s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.15s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.55s"></i><i style="animation-delay:.05s"></i><i style="animation-delay:.35s"></i><i style="animation-delay:.25s"></i><i style="animation-delay:.5s"></i></div></div>
+<div class="fala"><p class="eu">Jarvis, me atualiza.</p><p class="ele">Um instante, Senhor. Vou atrás do clima, das mensagens e do dólar.</p><p class="eu">Avisa a Ana que chego em dez minutos.</p><p class="ele">Vou mandar "chego em dez minutos" para Ana. Confirma, Senhor?</p></div>
+</section>
+
+<section class="centro"><div class="olho">Por dentro</div><h2>Da sua voz até a ação</h2>
+<div class="fluxo"><i class="pulso" aria-hidden="true"></i>
+<div class="passo"><b>1</b><h3>Você chama</h3><p>Diz "Jarvis" e faz o pedido.</p></div>
+<div class="passo"><b>2</b><h3>Ele entende</h3><p>A fala vira texto e o pedido é interpretado.</p></div>
+<div class="passo"><b>3</b><h3>Ele confere</h3><p>Se for enviar ou apagar, pergunta antes.</p></div>
+<div class="passo"><b>4</b><h3>Ele faz</h3><p>Executa e responde em voz alta.</p></div>
+</div></section>
+
+<section id="central" class="centro"><div class="olho">Central de comando</div><h2>Tudo à vista, sem abrir cinco programas</h2>
+<p class="sub">Toque nas abas. Os dados abaixo são ilustrativos.</p>
+<div class="tela" style="text-align:left">
+<div class="abas" role="tablist"><button role="tab" aria-selected="true" data-p="p1">Meu dia</button><button role="tab" aria-selected="false" data-p="p2">Mensagens</button><button role="tab" aria-selected="false" data-p="p3">Saúde e finanças</button><small>exemplo</small></div>
+<div class="painel" id="p1"><div class="c"><span class="n">CLIMA</span><h3>24° agora</h3><p>Mínima 18°, máxima 27°, chuva à tarde.</p></div><div class="c"><span class="n">AGENDA DE HOJE</span><h3>Três lembretes</h3><p>Academia às 18h30.</p></div><div class="c"><span class="n">NOTÍCIAS</span><h3>Manchetes do dia</h3><p>Brasil, mundo, games e o seu time.</p></div></div>
+<div class="painel" id="p2" hidden><div class="c"><span class="n">NÃO LIDAS</span><h3>Ana</h3><p>"Vamos marcar para sábado?"</p></div><div class="c"><span class="n">NÃO LIDAS</span><h3>Grupo da família</h3><p>Quatro mensagens novas.</p></div><div class="c"><span class="n">ENVIO</span><h3>Sempre com confirmação</h3><p>Nada sai sem você mandar.</p></div></div>
+<div class="painel" id="p3" hidden><div class="c"><span class="n">ÁGUA</span><h3>5 de 8 copos</h3><div class="barra"><i style="width:62%"></i></div></div><div class="c"><span class="n">GASTOS DO MÊS</span><h3>Anotados por voz</h3><div class="barra"><i style="width:45%"></i></div></div><div class="c"><span class="n">PENDÊNCIAS</span><h3>Duas em aberto</h3><div class="barra"><i style="width:75%"></i></div></div></div>
+</div></section>
+
+<section><div class="olho">Comparativo</div><h2>Um chat responde. O JARVIS age.</h2>
+<div class="tabela"><table><tr><th></th><th>Chat comum</th><th>JARVIS</th></tr>
+<tr><td>Conversa por voz</td><td>Às vezes</td><td>Sim</td></tr>
+<tr><td>Age no seu computador</td><td>Em geral, não</td><td>Sim</td></tr>
+<tr><td>Lembretes e rotinas</td><td>Limitado</td><td>Sim</td></tr>
+<tr><td>Pede confirmação antes de enviar ou apagar</td><td>Varia</td><td>Sim</td></tr></table></div></section>
+
+<section><div class="numeros">
+<div><strong data-ate="8">8</strong>módulos principais</div>
+<div><strong data-ate="10">10</strong>páginas no painel</div>
+<div><strong data-ate="7">7</strong>dias para desistir</div>
+<div><strong data-ate="1">1</strong>pagamento, sem mensalidade nossa*</div>
+</div><p class="centro"><small>* A assinatura do Claude é contratada à parte.</small></p></section>
+
+<section class="centro"><div class="olho">Conexões</div><h2>Conversa com o que <em>você já usa</em></h2>
+<div class="filtros"><button aria-selected="true" data-f="">Todas</button><button aria-selected="false" data-f="voz">Voz</button><button aria-selected="false" data-f="pc">Computador</button><button aria-selected="false" data-f="web">Internet</button></div>
+<p class="sub">Toque em uma conexão para ver o que ela faz e ligar ou desligar. Demonstração.</p>
+<div class="hub">
+<div class="mapa"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><div class="miolo"><b></b><small>ligadas</small></div></div>
+<div class="c ficha"><span class="icone"></span><span class="n"></span><h3></h3><p class="oque"></p><p class="frase"></p><span class="estado"></span><br><button type="button" class="liga"></button></div>
+</div></section>
+
+<section class="centro"><div class="olho">Painéis e áreas</div><h2>Sua vida <em>em medidores</em></h2>
+<p class="sub">Você anota por voz, o painel desenha. Valores ilustrativos.</p>
+<div class="g">
+<div class="c"><div class="medidor" data-v="62">62%</div><h3>Água do dia</h3></div>
+<div class="c"><div class="medidor" data-v="45">45%</div><h3>Orçamento do mês</h3></div>
+<div class="c"><div class="medidor" data-v="80">80%</div><h3>Pendências feitas</h3></div>
+</div>
+<div class="g">
+<div class="c"><span class="n">01</span><h3>Saúde</h3><p>Água e hábitos anotados por voz.</p></div>
+<div class="c"><span class="n">02</span><h3>Finanças</h3><p>Gastos registrados na hora.</p></div>
+<div class="c"><span class="n">03</span><h3>Pendências</h3><p>O que falta fazer, sempre à mão.</p></div>
+<div class="c"><span class="n">04</span><h3>Contatos</h3><p>Quem é quem para as mensagens.</p></div>
+<div class="c"><span class="n">05</span><h3>Automações</h3><p>Rotinas que rodam no horário.</p></div>
+<div class="c"><span class="n">06</span><h3>Personalização</h3><p>Personalidade, voz e modos do seu jeito.</p></div>
+</div></section>
+
+<section id="voz"><div class="olho">Comandos</div><h2>Fale do seu jeito</h2>
+<ul class="voz">
+<li><b>"Abre o Spotify."</b><span>Abre o programa na hora.</span></li>
+<li><b>"Me lembra de beber água em vinte minutos."</b><span>Cria o lembrete e avisa em voz alta.</span></li>
+<li><b>"Modo jogo."</b><span>Fecha o que pesa e prepara o PC.</span></li>
+<li><b>"Quanto está o dólar?"</b><span>Responde com a variação do dia.</span></li>
+<li><b>"Abre o olho de deus."</b><span>Mostra o globo ao vivo.</span></li>
+</ul></section>
+
+<section><div class="olho">Sua jornada</div><h2>Do pedido <em>à primeira ordem</em></h2>
+<div class="jornada">
+<div class="c"><i></i><h3>1. Cadastro e Pix</h3><p>Nome, e-mail e pagamento único.</p></div>
+<div class="c"><i></i><h3>2. Instalador e chave no e-mail</h3><p>Chegam depois que o pagamento é conferido.</p></div>
+<div class="c"><i></i><h3>3. Instalação</h3><p>No seu Windows, só para o seu usuário.</p></div>
+<div class="c"><i></i><h3>4. Conta do Claude</h3><p>Entre com a sua assinatura do Claude Code.</p></div>
+<div class="c"><i></i><h3>5. Primeira ordem</h3><p>Diga "Jarvis" e peça.</p></div>
+</div></section>
+
+<section id="plano" class="centro"><div class="olho">Plano único</div><h2>Leve o JARVIS para o seu PC</h2>
+<div class="c plano"><div class="preco">R$ 100</div><p>no Pix · pagamento único · 1 computador</p>
+<ul><li>Instalador para Windows</li><li>Chave de licença no seu e-mail</li><li>Reembolso em até 7 dias</li></ul>
+<form id="f" name="compra" method="POST" data-netlify="true"><input type="hidden" name="form-name" value="compra"><input name="nome" placeholder="seu nome" aria-label="Seu nome" required><input type="email" name="email" placeholder="seu e-mail" aria-label="Seu e-mail" required><button>Cadastrar e pagar com Pix</button></form>
+<small>A chave e o instalador chegam no e-mail cadastrado depois que o pagamento for conferido.</small><p id="erro"></p></div>
+<p class="sub">Requisitos: Windows 10 ou 11, microfone, internet e uma conta própria do Claude (Claude Code), com assinatura paga à parte.</p></section>
+
+<section style="max-width:780px"><div class="centro"><div class="olho">Dúvidas</div><h2>Antes de <em>comprar</em></h2></div>
+<details><summary>Preciso de assinatura além dos cem reais?</summary><p>Sim. O JARVIS usa o Claude Code, contratado à parte na sua própria conta.</p></details>
+<details><summary>Funciona em Mac?</summary><p>Não. O programa é para Windows 10 ou 11.</p></details>
+<details><summary>Ele envia mensagens sozinho?</summary><p>Não. Antes de enviar ou apagar, ele diz o que vai fazer e pede a sua confirmação.</p></details>
+<details><summary>Precisa de placa de vídeo?</summary><p>Não é obrigatória. Com uma NVIDIA, a escuta fica mais rápida.</p></details>
+<details><summary>E se eu não gostar?</summary><p>Você pode desistir em até 7 dias e receber o valor integral.</p></details>
+</section>
+
+<section class="centro"><div class="olho">Feito no Brasil, em português</div>
+<p class="manifesto">O computador deveria entender você, e não o contrário. Por isso o JARVIS escuta em português, age de verdade e pergunta antes de fazer o que não tem volta.</p></section>
+
+<section class="centro"><h2>Seu computador está esperando ordens.</h2><a class="btn" href="#plano">Quero o meu JARVIS</a></section>
+
+<footer id="legal">
+<details><summary>Termos de uso</summary><p>A licença vale para um computador e é pessoal. O JARVIS depende do Windows, da internet e do Claude Code, contratado à parte, e pode errar: confira o que for importante. Não revenda nem redistribua o instalador ou a chave.</p></details>
+<details><summary>Privacidade</summary><p>Guardamos seu e-mail, seu nome, os dados do pagamento, a chave e o identificador do computador ativado, só para entregar e validar a licença. O pagamento é feito por Pix. Você pode pedir a exclusão dos dados, o que encerra a licença.</p></details>
+<details><summary>Reembolso</summary><p>Você pode desistir em até 7 dias da compra e receber o valor integral. A chave é cancelada com o estorno.</p></details>
+</footer>
+<script>
+(()=>{
+const tela=document.getElementById("ceu"),c=tela.getContext("2d"),heroi=tela.parentElement,calmo=false; // anima mesmo com os efeitos do Windows desligados; há botão de pausa
+let W,H,R,X,Y,mx=0,my=0,ax=0,ay=0,onda=-9,agora=0,visivel=true,rodando=false,inicio;
+const N=innerWidth<800?700:1500;
+const esfera=Array.from({length:N},(_,i)=>{const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;return{x:r*Math.cos(a),y,z:r*Math.sin(a),s:Math.random()*3}});
+const aneis=[[1.32,.35,.2,.5],[1.52,-.6,-.35,-.32],[1.75,1.1,.5,.2]];
+const poeira=Array.from({length:130},()=>({x:Math.random(),y:Math.random(),v:.004+Math.random()*.012,s:Math.random()*1.8+.4}));
+function medir(){const d=Math.min(devicePixelRatio,2);W=heroi.clientWidth;H=heroi.clientHeight;tela.width=W*d;tela.height=H*d;c.setTransform(d,0,0,d,0,0);
+R=Math.min(W,H)*(W>800?.32:.4);X=W>800?W*.71:W/2;Y=H*.5;if(calmo)desenha(5)}
+function ponto(x,y,z,tam,cor,alfa,giro,inc){
+let a=x*Math.cos(giro)+z*Math.sin(giro),b=z*Math.cos(giro)-x*Math.sin(giro);
+let d=y*Math.cos(inc)-b*Math.sin(inc),e=y*Math.sin(inc)+b*Math.cos(inc);
+const p=3/(3-e);c.globalAlpha=Math.max(.06,alfa*(.55+e*.45))*(W>800?1:.55);c.fillStyle=cor;c.fillRect(X+a*R*p,Y+d*R*p,tam*p,tam*p)}
+function desenha(t){
+c.clearRect(0,0,W,H);c.globalCompositeOperation="lighter";
+ax+=(mx-ax)*.05;ay+=(my-ay)*.05;
+const giro=t*.22+ax*1.2,inc=-.28+ay*.8,k=Math.min(1,t/2.2),abre=Math.pow(1-k,3),d=t-onda;
+for(const p of poeira){c.globalAlpha=.35;c.fillStyle="#7fd8ff";c.fillRect((p.x*W+ax*p.s*30+W)%W,((p.y-t*p.v)%1+1)%1*H,p.s,p.s)}
+const g=c.createRadialGradient(X,Y,0,X,Y,R*1.25),pulso=.85+Math.sin(t*2.6)*.15;
+g.addColorStop(0,"rgba(190,248,255,"+.8*pulso*k+")");g.addColorStop(.14,"rgba(60,190,255,"+.34*k+")");g.addColorStop(.6,"rgba(70,70,200,.08)");g.addColorStop(1,"rgba(0,0,0,0)");
+c.globalAlpha=W>800?1:.5;c.fillStyle=g;c.fillRect(X-R*1.3,Y-R*1.3,R*2.6,R*2.6);
+esfera.forEach((p,i)=>{let r=1+.07*Math.sin(p.y*7+t*2.4)*Math.sin(p.x*5+t*1.3)+abre*p.s;
+if(d<2)r+=.32*Math.sin(d*11-p.y*3)*Math.exp(-d*2.6);
+ponto(p.x*r,p.y*r,p.z*r,2,i%9?"#5ee7ff":i%2?"#ffc46b":"#c58bff",.95,giro,inc)});
+for(const [raio,tx,tz,vel] of aneis)for(let i=0;i<230;i++){const a=i/230*6.2832+t*vel,r=raio*(1+abre*2),x=Math.cos(a)*r,z=Math.sin(a)*r,
+y=-z*Math.sin(tx),zz=z*Math.cos(tx);const forte=i%58<14;
+ponto(x*Math.cos(tz)-y*Math.sin(tz),x*Math.sin(tz)+y*Math.cos(tz),zz,forte?2.6:1.1,forte?"#bff6ff":"#2b86b8",forte?1:.7,ax*1.2,inc*.5)}
+c.globalAlpha=1;c.globalCompositeOperation="source-over"}
+function quadro(ms){inicio??=ms;agora=(ms-inicio)/1000;desenha(agora);if(visivel)requestAnimationFrame(quadro);else rodando=false}
+function ligar(){if(!rodando&&!calmo){rodando=true;requestAnimationFrame(quadro)}}
+heroi.onpointermove=e=>{const q=heroi.getBoundingClientRect();mx=(e.clientX-q.left)/W-.5;my=(e.clientY-q.top)/H-.5};
+heroi.onpointerdown=()=>onda=agora;
+addEventListener("resize",medir);medir();
+new IntersectionObserver(([v])=>{visivel=v.isIntersecting;if(visivel)ligar()}).observe(heroi);
+
+const falas=[["Jarvis, abre o Spotify.","Abrindo, Senhor."],["Jarvis, me lembra de beber água.","Feito, Senhor."],["Jarvis, modo jogo.","Vou fechar os programas. Confirma, Senhor?"],["Jarvis, quanto está o dólar?","Consultando, Senhor."]];
+const dig=document.getElementById("digita"),resp=document.getElementById("resposta"),espera=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{if(calmo){dig.textContent=falas[0][0];resp.textContent=falas[0][1];return}
+await espera(900);
+for(let n=0;;n=(n+1)%falas.length){resp.textContent="";for(let i=1;i<=falas[n][0].length;i++){dig.textContent=falas[n][0].slice(0,i);await espera(38)}
+await espera(350);onda=agora;resp.textContent=falas[n][1];await espera(2400)}})();
+
+if(!calmo){const olho=new IntersectionObserver(l=>l.forEach(v=>{if(v.isIntersecting){v.target.classList.add("ve");olho.unobserve(v.target)}}),{threshold:.12});
+document.querySelectorAll("section:not(.hero) h2,.g .c,.fala p,.tela,.tabela,.voz li,.plano").forEach((el,i)=>{el.classList.add("oculto");el.style.transitionDelay=(i%4)*.08+"s";olho.observe(el)})}
+})();
+for(const b of document.querySelectorAll("[data-p]"))b.onclick=()=>{for(const o of document.querySelectorAll("[data-p]")){o.setAttribute("aria-selected",o===b);document.getElementById(o.dataset.p).hidden=o!==b}};
+f.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(f))});if(!r.ok)throw 0;location.href="https://nubank.com.br/cobrar/12wpo9/6b32b717-d767-4161-b877-75a7d87636ee"}catch(x){erro.textContent="Não foi possível cadastrar. Tente de novo."}};
+</script>
+<script>
+(()=>{
+const barra=document.getElementById("progresso"),rolar=()=>barra.style.transform="scaleX("+scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)+")";
+addEventListener("scroll",rolar,{passive:true});rolar();
+const passos=document.querySelectorAll(".passo");let p=0;
+setInterval(()=>{passos.forEach((el,i)=>el.classList.toggle("aceso",i===p));p=(p+1)%passos.length},1250);
+for(const c of document.querySelectorAll(".g .c,.painel .c")){
+c.onpointermove=e=>{const q=c.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height;
+c.style.setProperty("--x",x*100+"%");c.style.setProperty("--y",y*100+"%");c.style.transitionDelay="0s";
+c.style.transform="perspective(700px) rotateX("+(.5-y)*7+"deg) rotateY("+(x-.5)*7+"deg)"};
+c.onpointerleave=()=>c.style.transform=""}
+})();
+</script>
+<button id="pausa">❚❚ Pausar animações</button>
+<script>
+(()=>{
+const todos=s=>[...document.querySelectorAll(s)];
+const quando=(el,fn)=>{const o=new IntersectionObserver(([v])=>{if(v.isIntersecting){o.disconnect();fn()}},{threshold:.2});o.observe(el)};
+todos("[data-ate]").forEach(el=>quando(el,()=>{let i=0;const t=setInterval(()=>{el.textContent=Math.round(el.dataset.ate*++i/30);if(i>=30)clearInterval(t)},45)}));
+todos(".medidor").forEach(el=>{el.style.setProperty("--v",0);quando(el,()=>el.style.setProperty("--v",el.dataset.v))});
+const itens=[["💬","WhatsApp","web","Lê o que chegou e só envia depois da sua confirmação.","“Manda mensagem pra Ana.”",1],
+["🎵","Spotify","pc","Abre o programa e controla a música por voz.","“Pausa a música.”",1],
+["🎧","Discord","pc","Abre o programa e ajusta o volume dele.","“Abaixa o Discord.”",1],
+["👂","Whisper","voz","Transforma a sua fala em texto no próprio PC.","“Anota essa ideia.”",1],
+["🗣️","Piper","voz","Voz em português gerada no próprio PC.","“Que horas são?”",1],
+["🔊","Vozes Edge","voz","Vozes online em português.","“Bom dia.”",0],
+["🧠","Claude","web","Entende o pedido e decide o que fazer. Assinatura à parte.","“Me explica esse assunto.”",1],
+["🌐","Navegador","web","Abre sites e faz buscas.","“Pesquisa passagens.”",1],
+["⚡","NVIDIA","pc","Deixa a escuta mais rápida.","“Modo jogo.”",0],
+["📱","iPhone","pc","Acesso pelo celular, com configuração e senha.","“Liga o acesso do celular.”",0]];
+const q=s=>document.querySelector(s),mapa=q(".mapa"),svg=mapa.querySelector("svg"),ficha=q(".ficha");
+let sel=0,tocou=false;
+const nos=itens.map((d,i)=>{const a=i/itens.length*6.2832-1.5708,x=50+40*Math.cos(a),y=50+40*Math.sin(a);
+const l=document.createElementNS("http://www.w3.org/2000/svg","line");[["x1",50],["y1",50],["x2",x],["y2",y]].forEach(([k,v])=>l.setAttribute(k,v));svg.append(l);
+const b=document.createElement("button");b.type="button";b.className="no";b.style.cssText=`left:${x}%;top:${y}%;animation-delay:-${i*.4}s`;b.innerHTML=`<span>${d[0]}</span>${d[1]}`;
+b.onclick=()=>{tocou=true;escolher(i)};mapa.append(b);return{b,l,on:!!d[5],tipo:d[2]}});
+const pintar=()=>{nos.forEach((n,i)=>[n.b,n.l].forEach(e=>{e.classList.toggle("on",n.on);e.classList.toggle("sel",i===sel)}));
+q(".miolo b").textContent=nos.filter(n=>n.on).length+"/"+nos.length;
+const on=nos[sel].on,estado=ficha.querySelector(".estado");estado.textContent=on?"● Ligada":"○ Desligada";estado.classList.toggle("on",on);
+ficha.querySelector(".liga").textContent=on?"Desligar":"Conectar"};
+const escolher=i=>{sel=i;const d=itens[i];
+[[".icone",d[0]],[".n",{voz:"VOZ",pc:"COMPUTADOR",web:"INTERNET"}[d[2]]],["h3",d[1]],[".oque",d[3]],[".frase",d[4]]].forEach(([s,t])=>ficha.querySelector(s).textContent=t);
+ficha.classList.remove("troca");void ficha.offsetWidth;ficha.classList.add("troca");pintar()};
+ficha.querySelector(".liga").onclick=()=>{tocou=true;nos[sel].on=!nos[sel].on;pintar()};
+todos("[data-f]").forEach(b=>b.onclick=()=>{const f=b.dataset.f;todos("[data-f]").forEach(o=>o.setAttribute("aria-selected",o===b));
+nos.forEach(n=>[n.b,n.l].forEach(e=>e.classList.toggle("fora",!!f&&n.tipo!==f)));tocou=true;escolher(Math.max(0,nos.findIndex(n=>!f||n.tipo===f)))});
+escolher(0);
+setInterval(()=>{if(!tocou&&!document.body.classList.contains("parado"))escolher((sel+1)%itens.length)},2600);
+const luz=document.body.appendChild(Object.assign(document.createElement("div"),{className:"luz"}));
+addEventListener("pointermove",e=>luz.style.translate=e.clientX+"px "+e.clientY+"px",{passive:true});
+for(let i=0;i<5;i++){const s=document.body.appendChild(document.createElement("i"));s.className="cadente";s.style.cssText=`left:${i*21}vw;top:${(i*37)%60}vh;animation-delay:${i*1.3}s`}
+addEventListener("pointerdown",e=>{const t=document.body.appendChild(document.createElement("i"));t.className="toque";t.style.left=e.clientX+"px";t.style.top=e.clientY+"px";setTimeout(()=>t.remove(),650)});
+todos(".btn").forEach(b=>{b.onpointermove=e=>{const r=b.getBoundingClientRect();b.style.translate=(e.clientX-r.left-r.width/2)*.2+"px "+(e.clientY-r.top-r.height/2)*.35+"px"};b.onpointerleave=()=>b.style.translate=""});
+const man=document.querySelector(".manifesto");man.innerHTML=man.textContent.split(" ").map(p=>"<span>"+p+"</span>").join(" ");
+const acende=()=>{const m=man.getBoundingClientRect(),q=(innerHeight*.95-m.top)/(innerHeight*.35);[...man.children].forEach((s,i,l)=>s.classList.toggle("on",i<q*l.length))};
+addEventListener("scroll",acende,{passive:true});acende();
+let escolhida=false,aba=0;const abas=todos("[data-p]");
+abas.forEach(b=>b.addEventListener("pointerdown",()=>escolhida=true));
+setInterval(()=>{if(!escolhida&&!document.body.classList.contains("parado"))abas[++aba%abas.length].click()},3800);
+document.getElementById("pausa").onclick=e=>{const p=document.body.classList.toggle("parado");e.target.textContent=p?"▶ Ligar animações":"❚❚ Pausar animações"};
+})();
+</script>
+</body></html>

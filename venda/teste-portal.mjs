@@ -1,0 +1,12 @@
+import assert from "node:assert";
+import { portal } from "./site-completo/nucleo.mjs";
+const m = new Map([["a".repeat(32), { nome: "Ana", email: "a@e.com", chave: "JRV.x.y", quando: "2026-12-28T00:00:00Z" }]]);
+const loja = { get: async (i) => m.get(i) ?? null, set: async (i, v) => m.set(i, v), keys: async () => [...m.keys()] };
+const chamar = async (corpo, ip = "1") => { const r = await portal(new Request("http://x", { method: "POST", headers: { "x-forwarded-for": ip }, body: JSON.stringify(corpo) }), loja, {}); return [r.status, await r.json()]; };
+assert.equal((await chamar({ email: "A@E.com", chave: "JRV.x.y" }))[1].nome, "Ana");
+assert.equal((await chamar({ email: "a@e.com", chave: "errada" }))[0], 403);
+assert.equal((await chamar({ email: "b@e.com", chave: "JRV.x.y" }))[0], 403);
+assert.deepEqual((await chamar({ acao: "reenviar", email: "ninguem@e.com" }))[1], { ok: true });
+for (let i = 0; i < 5; i++) await chamar({ email: "a@e.com", chave: "n" }, "2");
+assert.equal((await chamar({ email: "a@e.com", chave: "JRV.x.y" }, "2"))[0], 429);
+console.log("portal: tudo certo");

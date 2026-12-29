@@ -1,0 +1,770 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS · Solar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 50%,#ffa52525,#090910 70%),#090910;color:#fff2df;font:16px/1.5 "Segoe UI",sans-serif;--gold:#ffb55e}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+header,.marca,form,label{display:flex;align-items:center;gap:12px}
+header{position:fixed;top:max(18px,env(safe-area-inset-top));left:4%;right:4%;justify-content:space-between}
+.marca{color:var(--gold);font-size:14px;text-transform:uppercase;letter-spacing:5px}.marca svg{width:36px}
+button,input,select,dialog{background:#19161a;color:inherit;border:1px solid #ffffff25;border-radius:24px;padding:11px 16px;font:inherit}
+button,select{cursor:pointer}button:hover,input:focus{border-color:var(--gold)}button:disabled{opacity:.55}
+#engrenagem{display:grid;place-items:center;padding:12px;background:#ffffff08}
+main{position:fixed;left:7%;top:31%;width:36%}
+small{font:12px Consolas,monospace;letter-spacing:.19em;color:var(--gold)}
+h1{font:350 5.1vw/1.1 "Segoe UI",sans-serif;letter-spacing:-.05em;margin:16px 0 36px;white-space:nowrap}
+form{border:1px solid #ffb55e55;border-radius:32px;padding:5px;background:#ffffff09}
+form input{flex:1;min-width:0;border:none;background:transparent;outline:none}form:focus-within{border-color:var(--gold)}
+form button{background:var(--gold);color:#150c04;font-weight:600}
+#status{font-size:14px;color:var(--gold)}#chat{overflow:auto;max-height:38dvh;scrollbar-width:thin}
+#chat p{white-space:pre-wrap;overflow-wrap:anywhere}#chat p:nth-child(odd){color:var(--gold)}
+body.talking main{top:19%}.talking h1{display:none}
+dialog{width:min(92%,420px);padding:24px}dialog::backdrop{background:#020207ab;backdrop-filter:blur(9px)}
+label{justify-content:space-between;margin:16px 0}label input{max-width:50%;accent-color:var(--gold)}
+a{color:var(--gold)}[hidden]{display:none!important}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+main,body.talking main{top:auto;bottom:max(7dvh,env(safe-area-inset-bottom));width:90%;left:5%;text-align:center}
+h1{font-size:clamp(28px,8vw,39px);margin:6px 0 20px}
+#chat{text-align:left;max-height:32dvh}body.talking main{background:#0b0a11de;border-radius:22px;padding:12px}
+}
+@media(max-height:530px){header{top:6px}main,body.talking main{top:auto;bottom:3%;background:#090910e8;border-radius:20px}h1,main small{display:none}#chat{max-height:30dvh}}
+#tools{display:flex;justify-content:center;gap:8px;margin-top:12px}
+#tools button{min-height:46px;padding:10px 14px;font-size:15px}
+#mic{color:#100f0c;background:var(--gold);min-width:96px}
+body[data-mode="ouvindo"] #mic{background:#74efca}
+body[data-mode="pensando"] #status{color:#b3a1ff}
+body[data-mode="ouvindo"] #status{color:#74efca}
+body[data-mode="falando"] #status{color:#ffb65a}
+#status{min-height:20px;text-align:center;margin:8px 0}
+#prefs select{max-width:55%}#prefs{max-height:85dvh;overflow:auto}
+#prefs input[type=checkbox]{width:22px;height:22px}
+#prefs button{min-height:44px}
+#chat{max-height:33dvh}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ body.ready main,body.talking main{bottom:max(12px,env(safe-area-inset-bottom));width:94%;left:3%;padding:9px}
+ body.ready h1{font-size:29px;margin:6px 0 12px}
+ body.talking #chat{max-height:26dvh}
+ #tools button{flex:1;padding:8px 4px}
+}
+@media(max-height:600px){body.ready h1,body.ready small#title{display:none}body.talking #chat{max-height:18dvh}#tools{margin-top:4px}#status{margin:2px}}
+#shortcuts{display:flex;gap:8px;overflow-x:auto;padding:6px 0;margin:6px 0;scrollbar-width:thin}
+#shortcuts button{flex:1;white-space:nowrap;font-size:14px;padding:10px 9px;min-height:44px}
+#actions{width:min(94vw,460px);max-height:89dvh;overflow:auto;padding:19px}
+#actions::backdrop{background:#030307ba;backdrop-filter:blur(12px)}
+#actions h2{margin:0;font-size:21px;font-weight:500}
+#actions .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#actions button,#actions a{font-size:15px;min-height:44px}
+#actions p{font-size:14px;color:#dacbbb;white-space:pre-wrap;overflow-wrap:anywhere}
+#actions label{margin:12px 0 5px;font-size:14px;color:var(--gold)}
+#actions select,#actions textarea,#actions input{width:100%;padding:12px;border-radius:14px;font:inherit;background:#0c0b11;color:inherit;border:1px solid #ffffff30}
+#actions textarea{resize:vertical;min-height:95px}
+#actions a{display:block;padding:12px 16px;text-align:center;border-radius:25px;background:var(--gold);color:#170d05;text-decoration:none;margin:12px 0}
+#actions .who{color:var(--gold);font-size:12px;letter-spacing:1px}
+#actions [role=status]{color:var(--gold)}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ #shortcuts{margin:2px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ #shortcuts button{font-size:12px;padding:5px 1px;white-space:normal;overflow-wrap:anywhere}
+ body.talking #chat{max-height:22dvh}
+}
+@media(max-height:620px){body.talking #chat{max-height:15dvh}#shortcuts{padding:0}#tools{margin-top:4px}}
+</style><body><canvas id="esfera"></canvas><header><span class="marca"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fff3ba"/><stop offset="1" stop-color="#ff8a20"/></linearGradient></defs><rect width="100" height="100" rx="27" fill="#1a100a"/><g fill="none" stroke="url(#gold)"><circle cx="50" cy="50" r="40" stroke-width="2" stroke-dasharray="78 6" transform="rotate(12 50 50)"/><path d="M29 29H73L66 38H39ZM61 40V59Q61 73 47 73Q34 73 32 59" stroke-width="7" stroke-linejoin="round"/><path d="M13 60L25 50H40M68 50H87" stroke-width="2"/></g><circle cx="46" cy="50" r="4" fill="#ffe497"/></svg>Jarvis</span>
+  <button id="engrenagem" class="engrenagem" aria-label="Configurações" title="Configurações">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button></header>
+<dialog id="prefs"><small>JARVIS / APARÊNCIA</small>
+<label>Interface<select id="skin"><option>Solar</option><option>Íon</option><option>Aura</option></select></label>
+<label>Tamanho<input id="tamanho" type="range" min="60" max="110"></label>
+<label>Brilho<input id="brilhoSolar" type="range" min="40" max="150"></label>
+<label>Rotação<input id="ritmo" type="range" min="0" max="200"></label>
+<label>Reduzir partículas<input type="checkbox" id="leveSolar"></label>
+<div><small>VOZ E ESCUTA</small>
+<label>Ler respostas<input id="read" type="checkbox" checked></label>
+<label>Voz<select id="voice"></select></label>
+<label>Velocidade<input id="rate" type="range" min="0.7" max="1.5" step=".05" value="1"></label>
+<label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value="1"></label>
+<label>Enviar após pausa<select id="pause"><option value="0">Manual</option><option value="1400" selected>1,4 s</option><option value="2200">2,2 s</option></select></label>
+<button id="demo">Testar voz</button></div>
+<p>O áudio enviado é transcrito pela Cloudflare. A voz do PC envia a resposta à ElevenLabs. A velocidade ajustável vale para vozes locais.</p><p><span id="provider">Conecte para sincronizar</span> · Até 12 trocas na nuvem. Nova limpa a memória compartilhada.</p>
+<a id="pc" hidden rel="noreferrer">Abrir controle privado do PC ↗</a><p><button id="exit" hidden>Sair</button> <button id="done">Concluir</button></p></dialog>
+<dialog id="actions">
+<div class="row"><h2 id="sectionName"></h2><button id="closeAction">Fechar</button></div>
+<section id="compose" hidden>
+<label for="channel">Aplicativo</label>
+<select id="channel"><option value="wa">WhatsApp</option><option value="sms">SMS</option><option value="mail">E-mail</option></select>
+<label for="recipient" id="destLabel">Número com DDD ou nome</label>
+<input id="recipient" autocomplete="off" maxlength="120" placeholder="Ex. Ana ou +55 11 99999-9999">
+<p id="destInfo"></p>
+<label for="draft">Mensagem</label><textarea id="draft" maxlength="1500" rows="4" placeholder="Escreva ou dite sua mensagem"></textarea>
+<div class="row"><button id="dictate">Ditar</button><button id="copyText">Copiar</button><button id="shareText">Compartilhar</button></div>
+<a id="sendLink" target="_blank" rel="noopener noreferrer" hidden></a>
+<p id="composeStatus" role="status"></p>
+<p>Revise o destinatário e confirme o envio no aplicativo. O áudio ditado é transcrito pela Cloudflare. O rascunho não é salvo no histórico.</p>
+</section>
+<section id="timeline" hidden></section>
+<section id="desktop" hidden><p>Com o PC ligado e o Tailscale conectado, você pode ver a tela, controlar o volume e a música, ativar o modo jogo, consultar notificações e responder pelo assistente do Windows.</p>
+<a id="privateLink" target="_blank" rel="noopener noreferrer">Abrir painel do Tailscale ↗</a>
+<p>Com o PC desligado, use Mensagens para escrever pelo celular.</p></section>
+</dialog>
+<main><small id="title">SOLAR / ASSISTENTE PESSOAL</small><h1>Às suas ordens.</h1>
+<section id="chat" aria-live="polite"></section><form id="login"><input type="password" placeholder="Chave de acesso" autocomplete="current-password" required><button>Entrar</button></form>
+<div id="shortcuts" hidden><button id="messages">Mensagens</button><button id="brief">Me atualiza</button><button id="recent">Histórico</button><button id="remote">Meu PC</button><button id="game">Vou jogar</button></div>
+<form id="ask" hidden style="display:none"><input maxlength="1500" placeholder="Pergunte ao JARVIS" required><button>Enviar</button></form>
+<div id="tools" hidden><button id="fresh">Nova</button><button id="mic">Falar</button><button id="stop" disabled>Parar</button><button id="replay" disabled>Ouvir</button></div>
+<p id="status" role="status"></p></main>
+<script>
+const el=id=>document.getElementById(id);
+  const tela = el("esfera");
+  const ctx = tela.getContext("2d");
+  let W = 0, H = 0;
+  function medir() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    tela.width = W * dpr; tela.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener("resize", medir);
+  medir();
+
+
+const personal={skin:"Solar"},solarPrefs={tamanho:100,brilhoSolar:100,ritmo:100,leveSolar:false,reativa:true};
+let coresSolar,faseSolar=0,ultimaFase=0;
+const pintarSolar=(()=>{
+const g=ctx,tau=Math.PI*2,colors=[[],['#ff5214','#ffa525','#fff1ac']],pts=[];
+for(let i=0;i<6200;i++){let z=2*i/6200-1;pts.push([i*2.39996323,Math.sqrt(1-z*z),z,Math.random()])}
+function glow(rad,col,alpha){let l=g.createRadialGradient(0,0,0,0,0,rad);l.addColorStop(0,col);l.addColorStop(1,col+'00');g.globalAlpha=alpha;g.fillStyle=l;g.fillRect(-rad,-rad,2*rad,2*rad)}
+return function(t,level,spin){
+let w=W,h=H,x=w*.70,y=h*.5,r=Math.min(w*.184,h*.302),v=1,tilt=0,burst=Math.min(1,level*3);
+if(w<=800||w<=h){x=w*.5;y=h*.36;r=Math.min(w*.29,h*.19)}
+v=["Íon","Solar","Aura"].indexOf(personal.skin);
+
+if(w<=800||w<=h){x=w*.5;y=h*.315;r=Math.min(w*.28,h*.15)}
+r*=solarPrefs.tamanho/100;
+if(!solarPrefs.reativa) burst=0;
+faseSolar+=(t*.24+spin-ultimaFase)*solarPrefs.ritmo/100;
+ultimaFase=t*.24+spin;
+t=faseSolar;
+let a=faseSolar,b=.35+tilt+.15*Math.sin(t*.45),cb=Math.cos(b),sb=Math.sin(b),p=coresSolar||colors[1];g.clearRect(0,0,w,h);g.save();g.translate(x,y);g.globalCompositeOperation='lighter';let R=r*(1+.018*Math.sin(t*2)+burst*.08);glow(R*1.7,p[0],.15+burst*.15);
+if(v!==2){for(let j=0;j<9;j++){g.save();g.rotate((j%2?1:-1)*a*(.2+j*.11)+j);g.strokeStyle=p[j%3];g.globalAlpha=.25+j*.04;g.lineWidth=j===2?3:1;g.setLineDash(j===0?[1,5]:j===2?[2,10]:[]);let q=R*(1.12+j*.039);g.beginPath();g.arc(0,0,q,0,j<2?tau:.55+j*.24);g.stroke();g.restore()}}
+for(let j=0;j<(v===2?38:11);j++){g.beginPath();g.strokeStyle=p[j%3];g.lineWidth=.85;g.globalAlpha=v===2?.22:.36;let f=t*.29+j*.22+spin;for(let i=0;i<=200;i++){let u=tau*i/200,k=R*(v===2?1+.21*Math.sin(3*u+f)+.13*Math.cos(4*u-f):1.02+.04*Math.sin(5*u+f)),xx=k*Math.cos(u),yy=k*Math.sin(u)*(v===2?.79:.28+.19*Math.sin(f+tilt)),ang=v===2?.4*Math.sin(f+tilt):f*1.44;g.lineTo(xx*Math.cos(ang)-yy*Math.sin(ang),xx*Math.sin(ang)+yy*Math.cos(ang))}g.stroke()}
+for(let i=0;i<pts.length;i+=solarPrefs.leveSolar?3:1){let [u,k,z,q]=pts[i];let f=u+a,rad=R*(v===1?.38+.67*q**.4+.09*Math.sin(8*u+t+z*8):v===2?.88+.14*Math.sin(4*u+3*z+t):.96+.045*Math.sin(12*z+t*2+u*3));let X=k*Math.cos(f),Z=k*Math.sin(f),Y=z*cb-Z*sb,dep=Z*cb+z*sb,sc=3.8/(4-dep),sz=(.45+q*1.45)*sc;g.fillStyle=p[q>.91?2:q>.5?1:0];g.globalAlpha=(.18+.72*q)*(.64+.35*dep);g.fillRect(X*rad*sc,Y*rad*sc,sz,sz)}
+glow(R*.72,p[0],.36);glow(R*.31,p[1],.65);glow(R*(.09+.09*burst),p[2],1);g.scale(1,.025);glow(R*1.65,p[1],.55);g.restore();}})();
+
+const palettes={Solar:["#ff5214","#ffa525","#fff1ac"],"Íon":["#167eff","#57faff","#eeffff"],Aura:["#6331ff","#cc72ff","#fffaff"]};
+function apply(){
+ personal.skin=el("skin").value;
+ coresSolar=palettes[personal.skin];
+ document.body.style.setProperty("--gold",coresSolar[1]);
+ document.body.style.background="radial-gradient(ellipse at 70% 50%,"+coresSolar[1]+"25,#090910 70%),#090910";
+ el("title").textContent=personal.skin.toUpperCase()+" / ASSISTENTE PESSOAL";
+ for(const id of ["tamanho","brilhoSolar","ritmo"])solarPrefs[id]=Number(el(id).value);
+ solarPrefs.leveSolar=el("leveSolar").checked;
+ tela.style.filter="brightness("+solarPrefs.brilhoSolar+"%)";
+ try{localStorage.setItem("solar-ui",JSON.stringify({...personal,...solarPrefs}))}catch{}
+}
+let saved={};
+try{saved=JSON.parse(localStorage.getItem("solar-ui"))||{}}catch{}
+for(const c of document.querySelectorAll("#prefs>label input,#prefs>label select")){
+ if(c.type==="checkbox")c.checked=!!saved[c.id];
+ else c.value=saved[c.id]??solarPrefs[c.id]??"Solar";
+ if(c.id==="skin"&&!c.value)c.value="Solar";
+ c.oninput=apply;
+}
+apply();
+el("engrenagem").onclick=()=>el("prefs").showModal();
+el("done").onclick=()=>el("prefs").close();
+let last=-100;
+function frame(ms){
+ requestAnimationFrame(frame);
+ if(window.orbitaVisible||ms-last<32)return;
+ last=ms;
+ pintarSolar(ms/1000,document.body.dataset.mode ? .17+.08*Math.sin(ms/130) : .04,0);
+}
+requestAnimationFrame(frame);
+const $=id=>document.getElementById(id), historyChat=[];
+let player,objectURL,revision=-1,syncing=0;
+let key="",request,recording,utterance,attempt=0;
+const synth=window.speechSynthesis, input=$("ask").querySelector("input");
+function state(mode="",message=""){
+ document.body.dataset.mode=mode;
+ if($("actions").open&&!$("compose").hidden){
+  $("composeStatus").textContent=mode==="ouvindo"?"Ouvindo · toque em Concluir":message;
+  $("dictate").textContent=mode==="ouvindo"?"Concluir":"Ditar";
+  $("dictate").disabled=mode==="pensando";
+ }
+ $("status").textContent=message;
+ $("mic").textContent=mode==="ouvindo"?"Enviar":"Falar";
+ $("stop").disabled=!mode;
+ $("mic").disabled=mode==="pensando";
+ $("ask").querySelector("button").disabled=mode==="pensando"||mode==="ouvindo";
+ $("replay").disabled=!historyChat.length||!!mode;
+}
+function voices(){
+ $("voice").replaceChildren(new Option("PC · ElevenLabs","pc"),new Option("Aparelho",""));
+ for(const v of synth?.getVoices()||[])if(/^pt/i.test(v.lang))$("voice").add(new Option(v.name,v.voiceURI));
+ $("voice").value=localStorage.getItem("solar.voice")??"pc";
+}
+voices();
+synth?.addEventListener("voiceschanged",voices);
+for(const id of ["read","rate","vol","pause","voice"]){
+ const c=$(id),field=c.type==="checkbox"?"checked":"value",old=localStorage.getItem("solar."+id);
+ if(old!==null)c[field]=field==="checked"?old==="true":old;
+ c.onchange=()=>localStorage.setItem("solar."+id,c[field]);
+}
+function cancel(){
+ attempt++;
+ request?.abort();
+ if(recording)recording.finish(false);
+ if(player){player.pause();player=null}if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
+ utterance=null;synth?.cancel();state();
+}
+async function speak(text){
+ cancel();
+ const id=attempt;
+ if(key&&$("voice").value==="pc"){
+  state("falando","Preparando voz do PC…");
+  try{
+   const blob=await post("voz",text.slice(0,3000));
+   if(id!==attempt)return;
+   objectURL=URL.createObjectURL(blob);
+   const audio=player=new Audio(objectURL);
+   audio.volume=Number($("vol").value);
+   audio.onended=()=>{if(id===attempt)cancel()};
+   await audio.play();
+   if(id===attempt)state("falando","Falando · ElevenLabs");
+   return;
+  }catch(err){
+   if(id!==attempt)return;
+   if(err.name==="NotAllowedError"&&player){
+    state("","Toque em Ouvir para iniciar a voz.");return;
+   }
+   state("","ElevenLabs indisponível.");
+  }
+ }
+
+ if(!synth)return state("","Leitura indisponível neste navegador.");
+ const u=utterance=new SpeechSynthesisUtterance(text.replace(/[*#]/g,""));
+ u.lang="pt-BR";u.rate=Number($("rate").value);u.volume=Number($("vol").value);
+ const list=synth.getVoices();
+ u.voice=list.find(v=>v.voiceURI===$("voice").value)||list.find(v=>v.lang==="pt-BR")||null;
+ u.onend=()=>{if(u===utterance)state()};
+ u.onerror=()=>{if(u===utterance)state("","Toque em Ouvir para repetir.")};
+ state("falando","Falando · aparelho");synth.speak(u);
+}
+$("demo").onclick=()=>speak("Às suas ordens. Como posso ajudar?");
+$("replay").onclick=async()=>{
+ if(player&&player.paused){
+  try{await player.play();state("falando","Falando · ElevenLabs")}catch{state("","Selecione a voz do aparelho na engrenagem.")}
+ }else if(historyChat.length)speak(historyChat.at(-1).content);
+};
+$("stop").onclick=cancel;
+$("exit").onclick=()=>{cancel();location.reload()};
+async function sync(){
+ const n=++syncing;
+ const data=JSON.parse(await post("memory","{}"));
+ if(n!==syncing||revision===data.revision)return;
+ revision=data.revision;
+ $("provider").textContent=data.model+" · Memória sincronizada";
+ historyChat.length=0;$("chat").replaceChildren();
+ for(const t of data.turns){
+  for(const content of [t.question,t.answer]){
+   historyChat.push({content});const p=document.createElement("p");p.textContent=content;$("chat").append(p);
+  }
+ }
+ document.body.classList.toggle("talking",!!historyChat.length);
+ $("chat").scrollTop=$("chat").scrollHeight;
+ if(!document.body.dataset.mode)state();
+}
+$("fresh").onclick=async()=>{
+ if(!confirm("Limpar o histórico compartilhado na nuvem para os dois aparelhos? Os registros locais do PC permanecem."))return;
+ cancel();
+ try{await post("reset",JSON.stringify({revision}));input.value="";await sync()}catch(e){state("",e.message)}
+};
+function refresh(){
+ if(key&&!document.hidden&&!document.body.dataset.mode&&!player)sync().catch(()=>{$("provider").textContent="Sem sincronização";revision=-1});
+}
+document.addEventListener("visibilitychange",refresh);
+setInterval(refresh,30000);
+async function post(path,body,token=key){
+ const ctl=new AbortController();if(path!=="memory")request=ctl;
+ const timeout=setTimeout(()=>ctl.abort(),60000);
+ const signal=ctl.signal;
+ try{
+  const r=await fetch("/"+path,{method:"POST",headers:{Authorization:"Bearer "+token},body,signal});
+  if(!r.ok)throw Error(({409:"A conversa mudou. Atualize e tente novamente.",424:"Claude indisponível. Confira a chave, modelo e saldo.",401:"Chave inválida.",422:"Não ouvi a fala. Tente novamente.",413:"Gravação muito longa.",502:"Falha no processamento. Tente novamente."})[r.status]||"Serviço indisponível. Tente novamente.");
+  return path==="voz"?await r.blob():await r.text();
+ }finally{clearTimeout(timeout)}
+}
+$("login").onsubmit=async e=>{
+ e.preventDefault();
+ const field=$("login").querySelector("input"),btn=$("login").querySelector("button"),token=field.value.trim();
+ btn.disabled=true;state("","Conectando…");
+ try{
+  $("pc").href=await post("login","",token);key=token;field.value="";
+  $("login").hidden=true;
+  for(const id of ["tools","ask","exit","pc","shortcuts"])$(id).hidden=false;
+  $("ask").style.display="flex";document.body.classList.add("ready");state();await sync();
+ }catch(err){state("",err.message)}finally{btn.disabled=false}
+};
+const modal=$("actions");
+function panel(id,title){
+ cancel();
+ for(const name of ["compose","timeline","desktop"])$(name).hidden=name!==id;
+ $("sectionName").textContent=title;
+ modal.showModal();
+}
+$("closeAction").onclick=()=>modal.close();
+modal.onclose=()=>{cancel();$("dictate").textContent="Ditar"};
+function desktop(){
+ $("privateLink").href=$("pc").href;
+ panel("desktop","Meu PC");
+}
+$("remote").onclick=desktop;
+$("game").onclick=desktop;
+function historyPanel(){
+ panel("timeline","Histórico compartilhado");
+ $("timeline").replaceChildren();
+ if(!historyChat.length)$("timeline").textContent="Nenhuma conversa salva.";
+ historyChat.forEach((m,i)=>{
+  const label=document.createElement("p"),text=document.createElement("p");
+  label.className="who";label.textContent=i%2?"JARVIS":"VOCÊ";
+  text.textContent=m.content;$("timeline").append(label,text);
+ });
+}
+$("recent").onclick=historyPanel;
+function compose(channel="wa",recipient="",body=""){
+ panel("compose","Mensagens");
+ if(recipient||body||channel!=="wa"||!$("draft").value){
+  $("channel").value=channel;$("recipient").value=recipient;$("draft").value=body;
+ }
+ $("composeStatus").textContent="";updateLink();
+}
+$("messages").onclick=()=>compose();
+function updateLink(){
+ const type=$("channel").value,raw=$("recipient").value.trim(),text=$("draft").value.trim();
+ const link=$("sendLink"),encoded=encodeURIComponent(text);
+ link.hidden=true;link.removeAttribute("href");
+ $("destLabel").textContent=type==="mail"?"E-mail":type==="sms"?"Número com DDD":"Número com DDD ou nome";
+ $("recipient").placeholder=type==="mail"?"nome@exemplo.com":type==="sms"?"Ex. +55 11 99999-9999":"Ex. Ana ou +55 11 99999-9999";
+ const phone=/^\+?[\d ().-]+$/.test(raw);
+ let num=raw.replace(/\D/g,"");
+ if(!raw.startsWith("+")&&[10,11].includes(num.length))num="55"+num;
+ let url="",note="",label="";
+ if(type==="mail"){
+  if(raw&&!/^[^\s@?&#,;]+@[^\s@?&#,;]+\.[^\s@?&#,;]+$/.test(raw))note="Confira o endereço de e-mail.";
+  else{url="mailto:"+encodeURIComponent(raw).replace("%40","@")+"?body="+encoded;label="Abrir e-mail"}
+ }else if(phone&&/^[1-9]\d{7,14}$/.test(num)){
+  note="Destino +"+num;
+  if(type==="wa"){url="https://wa.me/"+num+"?text="+encoded;label="Abrir WhatsApp"}
+  else{url="sms:+"+num+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"&":"?")+"body="+encoded;label="Abrir SMS"}
+ }else if(type==="wa"&&!/\d/.test(raw)){
+  note=raw?"Selecione "+raw+" na lista do WhatsApp.":"Escolha o contato no WhatsApp.";
+  url="https://wa.me/?text="+encoded;label="Escolher contato no WhatsApp";
+ }else note="Confira o número com DDD. Para outro país, use + e o código do país.";
+ $("destInfo").textContent=note;
+ if(text&&url){link.href=url;link.textContent=label;link.hidden=false}
+ $("shareText").disabled=!text;$("copyText").disabled=!text;
+}
+for(const id of ["recipient","channel","draft"])$(id).oninput=updateLink;
+$("channel").onchange=updateLink;
+$("shareText").hidden=!navigator.share;
+$("shareText").onclick=async()=>{
+ try{await navigator.share({text:$("draft").value})}catch(e){if(e.name!=="AbortError")$("composeStatus").textContent="Compartilhamento indisponível. Use Copiar."}
+};
+$("copyText").onclick=async()=>{
+ try{await navigator.clipboard.writeText($("draft").value);$("composeStatus").textContent="Mensagem copiada."}
+ catch{$("draft").select();$("composeStatus").textContent="Copie o texto selecionado."}
+};
+$("dictate").onclick=()=>listen(true);
+function shortcut(value){
+ const v=value.replace(/^jarvis[,! :)]+/i,"").trim();
+ if(/^(?:meu pc|modo jogo|vou jogar|ver (?:a )?tela|abrir meu pc|ler (?:as )?mensagens|desligar (?:o )?pc)[.!?]*$/i.test(v)){desktop();return true}
+ if(/^(?:abrir )?histórico[.!?]*$/i.test(v)){historyPanel();return true}
+ const m=v.match(/^(?:(?:manda|mande|mandar|envia|envie|enviar|escreva)\s+)?(?:uma?\s+)?(?:mensage(?:m|ns)|whatsapp|zap|sms|e-?mail)(?=\s|:|$)(?:\s+(?:pelo|no|por)\s+(?:whatsapp|zap|sms|e-?mail))?(?:\s+(?:pra|para|pro|ao)\s+(?:(?:o|a)\s+)?)?(.*)$/i);
+ if(!m)return false;
+ const parts=m[1].trim().split(/\s*(?:[:,]|\s+(?:dizendo|falando|avisando)(?:\s+que)?\s+)\s*/i);
+ const pos=m[1].trim().indexOf(parts[0])+parts[0].length;
+ const rest=m[1].trim().slice(pos).replace(/^\s*(?:[:,]|(?:dizendo|falando|avisando)(?:\s+que)?\s+)\s*/i,"");
+ const prefix=v.slice(0,v.length-m[1].length);
+ compose(/sms/i.test(prefix)?"sms":/e-?mail/i.test(prefix)?"mail":"wa",parts[0],rest);
+ return true;
+}
+$("brief").onclick=()=>ask("Resuma nossa conversa recente e liste as pendências. Não invente notificações do PC.");
+async function ask(value){
+ if(!value)return;
+ if(window.orbitaLocal?.(value)){input.value="";state();return}
+ if(shortcut(value)){input.value="";return}
+ if(/^(?:jarvis[, ]+)?me atualiza[.!?]*$/i.test(value))value="Resuma nossa conversa recente e liste as pendências. Não invente notificações do PC.";
+ cancel();const id=attempt;
+ state("pensando","Pensando…");
+ const user={role:"user",content:value};
+ input.value="";
+ try{
+  const answer=await post("ask",JSON.stringify({question:value}));
+  if(id!==attempt)return;
+  historyChat.push(user,{role:"assistant",content:answer.slice(0,1500)});
+  for(const text of [value,answer]){const p=document.createElement("p");p.textContent=text;$("chat").append(p)}
+  document.body.classList.add("talking");$("chat").scrollTop=$("chat").scrollHeight;
+  state();if($("read").checked)speak(answer);sync().catch(()=>{$("provider").textContent="Falha ao atualizar histórico"});
+ }catch(err){if(id===attempt){if(!input.value)input.value=value;state("",err.message)}}
+}
+$("ask").onsubmit=e=>{e.preventDefault();ask(input.value.trim())};
+async function listen(dictating=false){
+ if(recording)return recording.finish(true);
+ cancel();const id=attempt;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return state("","Microfone indisponível. Use o teclado.");
+ state("pensando","Abrindo microfone…");
+ let stream,ctx;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(Audio){ctx=new Audio();ctx.resume().catch(()=>{})}
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(id!==attempt){stream.getTracks().forEach(t=>t.stop());ctx?.close();return}
+  const rec=new MediaRecorder(stream),parts=[];
+  let send=false,timer,watch,lastVoice=0;
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=async()=>{
+   if(recording?.rec===rec)recording.finish(false);
+   if(!send||id!==attempt)return;
+   try{
+    const text=await post("ouvir",new Blob(parts,{type:rec.mimeType||parts[0]?.type||"audio/mp4"}));
+    if(id!==attempt)return;
+    if(dictating){
+     $("draft").value=($("draft").value+" "+text).trim().slice(0,1500);
+     updateLink();state();
+    }else await ask(text);
+   }catch(err){if(id===attempt)state("",err.message)}
+  };
+  function finish(ok){
+   if(recording?.rec!==rec)return;
+   recording=null;send=ok;clearTimeout(timer);clearInterval(watch);
+   if(rec.state!=="inactive")rec.stop();
+   stream.getTracks().forEach(t=>t.stop());ctx?.close();
+   state(ok?"pensando":"",ok?"Transcrevendo…":"");
+  }
+  recording={rec,finish};rec.start();
+  state("ouvindo","Ouvindo · toque em Enviar ou Parar");
+  timer=setTimeout(()=>finish(true),45000);
+  if(ctx&&Number($("pause").value)){
+   const meter=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(meter);
+   const data=new Float32Array(meter.fftSize);
+   watch=setInterval(()=>{
+    meter.getFloatTimeDomainData(data);
+    if(data.some(v=>Math.abs(v)>.065))lastVoice=performance.now();
+    const delay=Number($("pause").value);
+    if(delay&&lastVoice&&performance.now()-lastVoice>delay)finish(true);
+   },100);
+  }
+ }catch{recording=null;stream?.getTracks().forEach(t=>t.stop());ctx?.close();if(id===attempt)state("","Confira a permissão do microfone e tente de novo.")}
+}
+$("mic").onclick=()=>listen();
+addEventListener("pagehide",cancel);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recording)cancel()});
+addEventListener("keydown",e=>{
+ if(e.key==="Escape")cancel();
+ if(e.code==="Space"&&key&&!$("prefs").open&&!modal.open&&e.target===document.body){
+  e.preventDefault();if(!e.repeat&&!$("mic").disabled)listen();
+ }
+});
+</script><script>
+(()=>{
+const $=id=>document.getElementById(id), cloud=!!$("ask"), mobile=!!window.CELULAR;
+const host=document.createElement("div");
+host.id="orbitaJ";document.body.append(host);
+const root=host.attachShadow({mode:"open"}), q=id=>root.getElementById(id);
+root.innerHTML=`<style>
+:host{font:14px/1.55 'Segoe UI',system-ui,sans-serif;color:#f1f5fa;--c:#61dcff;--line:#20252e;--mut:#929cad;letter-spacing:0;text-align:left}
+*{box-sizing:border-box} [hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0;min-width:0}button,a,select{cursor:pointer}button{padding:9px 12px;border-radius:9px}button:hover,button.on{background:#191e27;color:var(--c)}button:disabled{opacity:.5}a{color:#83d9fb;text-decoration:none}
+#gate{position:fixed;top:max(18px,env(safe-area-inset-top));right:calc(5% + 64px);background:#09131eeb;border:1px solid #285278;color:#a6eaff;z-index:69}
+#shell{position:fixed;inset:0;z-index:95;background:#050609;display:grid;grid-template-columns:211px minmax(0,1fr);height:100dvh}
+aside{display:flex;flex-direction:column;padding:23px 11px;background:#080a0e;border-right:1px solid var(--line);overflow:auto;gap:2px;scrollbar-width:thin;scrollbar-color:#262b35 #080a0e}
+aside button{text-align:left;color:#ced5df;display:flex;align-items:center;gap:11px;min-height:36px;padding:7px 12px;font-size:13px}
+aside b{font:18px/1 system-ui;width:19px;text-align:center;color:#91a4bb}
+aside button.on b{color:var(--c)}
+.logo{display:flex;gap:12px;align-items:center;font-size:13px;letter-spacing:4px;font-weight:600;margin:0 12px 23px}
+.ring{display:inline-block;width:21px;height:21px;border-radius:50%;box-shadow:0 0 8px #03aeff66,inset 0 0 7px #03aeff66;border:2px solid var(--c);border-left-color:#263983;transform:rotate(32deg)}
+small,.mut,time{color:var(--mut);font-size:12px}aside small{margin:13px 12px 4px;font-size:11px}
+#screen{min-width:0;overflow:auto;position:relative;scrollbar-width:thin;scrollbar-color:#262b35 #080a0e}
+header,footer,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding:12px 3%;justify-content:space-between;position:sticky;top:0;z-index:5;background:#050609ef;backdrop-filter:blur(12px);border-bottom:1px solid #ffffff09}
+header button{padding:7px 10px}#nav{display:none}
+#voice,#send,.blue{background:#0e2733;color:var(--c);border:1px solid #164458}
+#page{margin:auto;max-width:1350px;padding:26px 4% 80px}
+h1,h2,h3,p{margin:0 0 9px}h1{font-size:clamp(25px,3vw,38px);letter-spacing:-.045em;line-height:1.2;font-weight:600}
+h2{font-size:19px;letter-spacing:-.03em;margin-top:24px}h3{font-size:14px;font-weight:600}p{color:#cad1dd;white-space:pre-wrap;overflow-wrap:anywhere}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,29%);gap:clamp(18px,4vw,66px)}
+.card{padding:18px;margin:13px 0;border:1px solid #1b2029;border-radius:16px;background:linear-gradient(135deg,#10131a,#0a0c11);overflow-wrap:anywhere}
+.line{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}.line span{flex:1;min-width:0}
+strong{font-size:27px;font-weight:550;letter-spacing:-.04em}.tag{color:#ecbf63;background:#2b2111;padding:3px 8px;border-radius:6px;font-size:11px}
+#cmd{display:flex;gap:6px;align-items:center;border-radius:32px;padding:6px 7px 6px 17px;border:1px solid #247dbc;background:linear-gradient(130deg,#06131e,#0d121c);box-shadow:0 0 22px #008cff29,inset 0 -2px 9px #008cff22;margin:24px 0 13px}
+#cmd input{flex:1;border:0;background:none;padding:6px 0}#cmd button{border-radius:30px}
+#send{background:#4aabff;color:#001426;font-size:19px;padding:3px 13px}
+input,textarea,select{background:#10141c;border-radius:10px;border:1px solid #28313e;padding:10px 12px;width:100%;color-scheme:dark}
+.row input{flex:1;min-width:130px}.row button{border:1px solid var(--line);font-size:13px}
+textarea{min-height:120px}iframe{border:0;width:100%;height:350px;background:white;border-radius:12px}
+svg{width:100%;display:block}.bar{height:4px;background:#202733;margin:12px 0;border-radius:4px}.bar i{background:var(--c);height:100%;display:block}
+#talk{padding:18px 0;max-height:45dvh;overflow:auto}#talk:empty{display:none}
+#talk p:nth-child(odd){color:var(--c);font-size:13px}
+#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#101924;padding:12px 18px;border:1px solid #2b6887;border-radius:18px;z-index:10;max-width:95vw}
+#notice:empty{display:none}
+#shell.orbit{display:block;background:radial-gradient(ellipse at 50% 42%,#082966,#040e29 45%,#020611 84%)}
+.orbit aside,.orbit #page{display:none}.orbit header{background:transparent;position:relative;backdrop-filter:none}
+.orbit #screen{height:100%}#blueOrb{position:absolute;inset:0;width:100%;height:100%;background-image:linear-gradient(#2f8aff0b 1px,transparent 1px),linear-gradient(90deg,#2f8aff0b 1px,transparent 1px);background-size:42px 42px}
+#voiceUI{position:absolute;bottom:6%;width:min(690px,92%);left:50%;transform:translateX(-50%);text-align:center}
+#voiceUI p{max-height:16dvh;overflow:auto;text-shadow:0 2px 5px #000}
+#listen{color:#bef2ff;font-weight:600;border:1px solid #36b5ff;background:#082b5f;border-radius:32px;box-shadow:0 0 20px #248fff66;min-width:116px;padding:12px}
+@media(max-width:900px){
+ #shell{grid-template-columns:1fr}aside{position:absolute;inset:0 auto 0 0;z-index:8;width:245px;box-shadow:0 0 0 100vw #0008;display:none}#shell.menu aside{display:flex}#nav{display:block}.split{display:block}
+ header{padding-top:max(10px,env(safe-area-inset-top));gap:4px}#clock{display:none}#page{padding:20px 5% 80px}input,textarea,select{font-size:16px}
+ aside button{min-height:43px}#gate{top:max(15px,env(safe-area-inset-top));right:70px;font-size:12px}header button{min-height:42px}
+}
+</style>
+<button id="gate" hidden>◉ Painel</button>
+<div id="shell" hidden><aside id="side"><div class="logo"><i class="ring"></i>JARVIS</div></aside>
+<div id="screen"><canvas id="blueOrb" hidden></canvas>
+<header><div class="row"><button id="nav" aria-label="Menu">☰</button><span id="crumb"></span></div><time id="clock"></time><div class="row"><button id="voice">◉ Modo voz</button><button id="back">Solar ↗</button></div></header>
+<div id="page"></div><div id="voiceUI" hidden><p id="reply"></p><button id="listen">Falar</button> <button id="halt">Parar</button></div>
+<div id="notice" role="status"></div></div></div>`;
+const shell=q("shell"),page=q("page"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let db=JSON.parse(localStorage.getItem("orbita.v1")||'{"rows":[],"name":"Senhor"}'),tab="Hoje",today={},feed=[],temp,fx,iss,noise=0;
+const save=()=>localStorage.setItem("orbita.v1",JSON.stringify(db)),stamp=()=>new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+const cash=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+let toastTimer;
+function notice(s){q("notice").textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>q("notice").textContent="",5000)}
+function show(on){window.orbitaVisible=on;shell.hidden=!on;q("gate").hidden=on;localStorage.setItem("orbita.open",on?"1":"0");if(on)render();else orbit(false)}
+const run=id=>$(id)?.click();
+const chat=()=>cloud?[...$("chat").children].map(p=>p.textContent):[...($("historico")?.querySelectorAll("p")||[])].map(p=>p.textContent);
+const rows=k=>db.rows.filter(x=>x.type===k);
+const upcoming=()=>rows("Lembretes").filter(r=>!r.done).sort((a,b)=>new Date(a.when)-new Date(b.when));
+const card=(title,s)=>'<div class="card"><h3>'+title+'</h3>'+s+'</div>';
+const greeting=()=>{let h=new Date().getHours();return (h<5||h>=18?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+esc(db.name)+"."};
+const fmt=x=>new Date(x).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function graph(arr,color="#53d999"){
+ if(!arr?.length)return "";
+ let lo=Math.min(...arr),hi=Math.max(...arr),points=arr.map((v,i)=>[i*300/Math.max(1,arr.length-1),67-(v-lo)*56/(hi-lo||1)].join(",")).join(" ");
+ return '<svg viewBox="0 0 300 78"><polygon fill="'+color+'17" points="0,78 '+points+' 300,78"/><polyline fill="none" stroke="'+color+'" stroke-width="1.6" points="'+points+'"/></svg>';
+}
+const groups=[["","⌂ Hoje","＋ Nova conversa","⌕ Buscar conversas"],["Meu dia","◷ Lembretes","☷ Pendências"],["Minha vida","♡ Saúde","▤ Finanças","⌂ Casa","◎ Pessoas"],["Mundo","↗ Mercado","◉ Olho de Deus"],["Criar","⌘ Modo Dev",...(cloud?["◩ Imagens"]:[])],["JARVIS","◈ Memórias","▱ Fontes de Dados","⚙ Configurações"]];
+const nav={};
+for(const [name,...entries] of groups){
+ if(name){let s=document.createElement("small");s.textContent=name;q("side").append(s)}
+ for(const entry of entries){
+  const title=entry.slice(2),btn=document.createElement("button");nav[title]=btn;btn.innerHTML="<b>"+entry[0]+"</b>"+title;
+  btn.onclick=()=>go(title);q("side").append(btn);
+ }
+}
+function go(t){
+ shell.classList.remove("menu");orbit(false);
+ if(t==="Configurações"){show(false);run(cloud?"engrenagem":"engrenagem");return}
+ if(t==="Nova conversa"){show(false);if(cloud)run("fresh");else window.dispatchEvent(new KeyboardEvent("keydown",{key:"n",code:"KeyN"}));return}
+ tab=t;render();q("screen").scrollTop=0;
+}
+q("nav").onclick=()=>shell.classList.toggle("menu");
+q("screen").addEventListener("click",e=>{if(shell.classList.contains("menu")&&e.target!==q("nav")){shell.classList.remove("menu");e.stopPropagation()}},true);
+q("back").onclick=()=>show(false);q("gate").onclick=()=>show(true);
+root.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Escape"){if(shell.classList.contains("menu"))shell.classList.remove("menu");else if(shell.classList.contains("orbit"))orbit(false);else show(false)}});
+root.addEventListener("keyup",e=>e.stopPropagation());
+function localCommand(text){
+ const t=text.trim().replace(/^jarvis[, ]+/i,"").replace(/[.!?]$/,"");
+ if(shell.hidden)return false;
+ const dest=Object.keys(nav).find(k=>k.toLowerCase()===t.replace(/^(abrir|mostrar|ver) /i,"").toLowerCase());
+ if(dest&&dest!=="Nova conversa"){go(dest);return true}
+ if(/^bom dia(,? jarvis)?$/i.test(t)){go("Hoje");q("briefing").click();return true}
+ const note=t.match(/^(pendência|anotar tarefa|memorize|lembrar que)[: ]+(.+)/i);
+ if(note){
+  const type=/memorize|lembrar/i.test(note[1])?"Memórias":"Pendências";
+  db.rows.unshift({id:crypto.randomUUID(),type,text:note[2],date:stamp()});save();go(type);notice("Salvo neste navegador.");return true
+ }
+ const alarm=t.match(/^(?:me lembre|lembrete|me lembra) (?:daqui a |em )?(\d{1,3}) (minutos?|horas?) (?:de )?(.+)/i);
+ if(alarm){
+  const when=new Date(Date.now()+Number(alarm[1])*(alarm[2].startsWith("h")?3600000:60000)).toISOString();
+  db.rows.unshift({id:crypto.randomUUID(),type:"Lembretes",text:alarm[3],when,date:stamp()});save();go("Lembretes");notice("Lembrete criado para "+fmt(when));return true
+ }
+ const img=t.match(/^(?:crie|gere|gerar|criar) (?:uma )?imagem (.+)/i);
+ if(img&&cloud){go("Imagens");q("imageForm").querySelector("textarea").value=img[1];notice("Revise e toque em Gerar imagem.");return true}
+ if(cloud&&/^(sussurrar|fale baixo|sussurre|voz normal)$/i.test(t)){
+  const quiet=!/^voz normal/i.test(t);$("vol").value=quiet?".20":"1";$("vol").dispatchEvent(new Event("change"));notice(quiet?"Volume reduzido a 20%":"Volume normal");return true;
+ }
+ return false;
+}
+window.orbitaLocal=localCommand;
+function command(v){
+ if(!v.trim())return;
+ if(localCommand(v))return;
+ if(cloud){ask(v);return}
+ $("entrada").value=v;$("entrada").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
+}
+const cmd='<form id="cmd"><input aria-label="Pergunte ao JARVIS" maxlength="1500" placeholder="Pergunte ao JARVIS…" required><button type="button" id="talkBtn">◉ Voz</button><button id="send" aria-label="Enviar">↑</button></form><div id="talk"></div>';
+function transcript(){
+ if(q("talk")){q("talk").innerHTML=chat().slice(-2).map(t=>"<p>"+esc(t)+"</p>").join("");q("talk").scrollTop=q("talk").scrollHeight}
+ q("reply").textContent=chat().at(-1)||"";
+}
+function agenda(){
+ const tasks=rows("Pendências").filter(r=>!r.done),list=[...upcoming(),...tasks];
+ return list.map(r=>'<div class="line"><time>'+(r.when?fmt(r.when):"•")+'</time><span>'+esc(r.text)+'</span><button data-done="'+r.id+'" class="tag">Concluir</button></div>').join("")+
+ [...(today.lembretes||[]),...(today.tarefas||[])].map(t=>'<div class="line"><time>PC</time>'+esc(t)+'</div>').join("")||'<p class="mut">Nenhum compromisso registrado.</p>'
+}
+function weather(){
+ return card("☀　Clima",temp?'<strong>'+Math.round(temp.current.temperature_2m)+'°</strong>　'+esc(temp.place)+graph(temp.hourly.temperature_2m.slice(0,24),"#ffb647")+'<small>Hoje · '+Math.round(temp.daily.temperature_2m_min[0])+'° a '+Math.round(temp.daily.temperature_2m_max[0])+'° · Chuva '+temp.daily.precipitation_probability_max[0]+'% · Open-Meteo</small>':'<p>'+esc(today.clima||db.weatherError||"Escolha uma cidade para ver a previsão.")+'</p>') 
+}
+function health(){
+ return card("♡　Corpo",rows("Saúde").slice(0,3).map(x=>'<p>'+esc(x.text)+'</p>').join("")||'<p class="mut">Registre seu sono, passos ou exercícios.</p>') 
+}
+function news(){return feed.map(x=>'<div class="line"><a target="_blank" rel="noopener noreferrer" href="https://news.ycombinator.com/item?id='+Number(x.objectID)+'">'+esc(x.title)+'</a></div>').join("")||'<small>Sem notícias carregadas.</small>'}
+function home(){
+ return '<div class="split"><section><small>'+new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+'</small><h1>'+greeting()+'</h1><p>'+upcoming().length+' lembretes e '+rows("Pendências").filter(r=>!r.done).length+' pendências em aberto.</p>'+cmd+
+ '<div class="row"><button data-go="Lembretes">＋ Lembrete</button><button data-go="Pendências">＋ Pendência</button><button id="briefing">Resumo falado</button><button id="msg">Mensagens</button></div><h2>Seu dia, hora a hora</h2><div id="agenda">'+agenda()+'</div><h2>Tecnologia</h2><small>Hacker News · Destaques</small><div id="news">'+news()+'</div></section><section><div id="weather">'+weather()+'</div><form class="row" id="city"><input placeholder="Cidade" aria-label="Cidade" required maxlength="70" value="'+esc(db.city)+'"><button>Ver clima</button></form>'+health()+
+ card("◷　Agenda",'<strong>'+upcoming().length+'</strong> compromissos<p>'+esc(upcoming()[0]?.text||"Sem lembretes futuros")+'</p><button data-go="Lembretes">Ver agenda →</button>')+card('↗　Mercado','<div id="quote">'+quote(false)+'</div>')+'</section></div>';
+}
+function quote(full){
+ if(!fx)return '<small>Cotação indisponível</small>';
+ let vals=Object.values(fx.rates).map(v=>v.BRL),diff=100*(vals.at(-1)/vals[0]-1);
+ return '<small>USD / BRL · '+esc(fx.end_date)+'</small><p><strong>'+cash(vals.at(-1))+'</strong>　'+diff.toFixed(2)+'%</p>'+graph(vals,diff>=0?"#56d593":"#f97879")+'<small>Últimos 30 dias · Frankfurter</small>'+(full?'<p>Mínima '+cash(Math.min(...vals))+' · Máxima '+cash(Math.max(...vals))+'</p>':'');
+}
+function records(){
+ const list=rows(tab),rem=tab==="Lembretes",money=tab==="Finanças";
+ const labels={"Pessoas":"Nome e contato","Saúde":"Ex. Sono de 7h30","Finanças":"Descrição do lançamento","Casa":"Nome do dispositivo","Memórias":"Preferência que deseja guardar","Modo Dev":"Nome do projeto"};
+ return '<p class="mut">Dados deste navegador · '+(rem?"Avisos enquanto a página estiver aberta.":money?"Use valores negativos para despesas.":tab==="Casa"?"Adicione links HTTPS para os painéis dos dispositivos.":tab==="Memórias"?"Notas locais. Use a busca para consultar as conversas.":tab==="Saúde"?"Registro manual, sem conexão com relógio.":"")+'</p>'+
+ (money?card("Saldo dos lançamentos","<strong>"+cash(list.reduce((a,b)=>a+Number(b.value),0))+"</strong>"):"")+
+ '<form id="add" class="card"><input name="text" maxlength="400" required placeholder="'+esc(labels[tab]||tab)+'">'+
+ (rem?'<input required aria-label="Data e hora" name="when" type="datetime-local">':money?'<input required type="number" name="value" step="0.01" placeholder="Valor em reais">':tab==="Casa"?'<input required type="url" name="value" placeholder="https://…">':tab==="Modo Dev"?'<textarea required name="value" maxlength="80000" placeholder="Cole o HTML para visualizar sem executar scripts"></textarea>':'')+
+ '<button class="blue">＋ Salvar</button></form><input id="search" placeholder="Filtrar registros">'+list.map(r=>'<div class="line filter"><span>'+(r.done?"✓ ":"")+esc(r.text)+'<br><small>'+esc(r.when?fmt(r.when):money?cash(+r.value):r.date)+'</small></span>'+
+ (rem||tab==="Pendências"?'<button data-done="'+r.id+'">'+(r.done?"Reabrir":"Concluir")+'</button>':tab==="Casa"?'<a href="'+esc(r.value)+'" target="_blank" rel="noopener noreferrer">Abrir</a>':tab==="Modo Dev"?'<button data-preview="'+r.id+'">Prévia</button>':'')+
+ '<button aria-label="Excluir" data-del="'+r.id+'">×</button></div>').join("")+'<div id="preview"></div>';
+}
+function render(){
+ q("crumb").textContent=tab;
+ for(const [name,b] of Object.entries(nav))b.classList.toggle("on",name===tab);
+ page.innerHTML=tab==="Hoje"?home():'<h1>'+tab+'</h1>'+(
+ tab==="Buscar conversas"?'<input id="search" placeholder="Buscar no histórico disponível">'+chat().map((s,i)=>'<div class="line filter"><time>'+(i%2?"JARVIS":"Você")+'</time><span>'+esc(s)+'</span></div>').join(""):
+ tab==="Imagens"?card("Criar imagem",'<form id="imageForm"><textarea required maxlength="800" placeholder="Descreva a imagem"></textarea><p class="mut">FLUX Schnell · usa a cota de IA da Cloudflare. O pedido não entra na conversa.</p><button class="blue">Gerar imagem</button></form><div id="resultImg"></div>'):
+ tab==="Mercado"?card("Dólar comercial · referência diária",'<div id="quote">'+quote(true)+'</div>')+cmd:
+ tab==="Olho de Deus"?card("Estação Espacial Internacional",'<div id="iss">Consultando a posição…</div><button id="reload">Atualizar posição</button>'):
+ tab==="Fontes de Dados"?card("Conversas",cloud?"Solar · Cloudflare e voz ElevenLabs ou local":"Servidor JARVIS do PC")+card("Fontes públicas","Open-Meteo · cidade selecionada<br>Hacker News · tecnologia<br>Frankfurter · USD/BRL<br>Where the ISS at · posição orbital")+card("Dados locais","Agenda, pendências, saúde, finanças, projetos e pessoas ficam neste navegador. Gmail, Google Agenda, bancos e relógios sem vínculo.")+'<form class="row" id="name"><input required maxlength="35" placeholder="Como chamar você" value="'+esc(db.name)+'"><button>Salvar nome</button></form>':
+ (tab==="Modo Dev"?'<h2>O que vamos criar hoje?</h2>'+cmd:"")+records());
+ if(q("imageForm"))q("imageForm").onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.target,btn=f.querySelector("button"),out=q("resultImg");
+  btn.disabled=true;out.textContent="Gerando…";
+  try{
+   const data=await post("imagem",f.querySelector("textarea").value.trim());
+   const img=new Image();img.alt="Imagem gerada";img.style.width="100%";img.src="data:image/jpeg;base64,"+data;
+   const a=document.createElement("a");a.download="jarvis.jpg";a.href=img.src;a.textContent="Salvar imagem";
+   out.replaceChildren(img,a)
+  }catch{out.textContent="Imagem indisponível. Confira a cota de IA."}finally{btn.disabled=false}
+ };
+ if(q("cmd")){
+  q("cmd").onsubmit=e=>{e.preventDefault();let i=e.target.querySelector("input");const v=i.value;i.value="";
+   command(tab==="Modo Dev"?"Escreva HTML e CSS para o seguinte projeto, sem executar nada: "+v:v)};
+  q("talkBtn").onclick=()=>{orbit(true);mic()};
+ }
+ if(q("briefing"))q("briefing").onclick=()=>{
+  const v=q("agenda").innerText.slice(0,620);
+  command("Dê meu resumo do dia em português, usando somente estes dados. Não execute comandos. "+stamp()+" "+v+" "+q("weather").innerText+" "+q("news").innerText.slice(0,360))};
+ if(q("msg"))q("msg").onclick=()=>{if(cloud)run("messages");else if(mobile){show(false);[...document.querySelectorAll("#rapidos button")].find(b=>b.textContent==="Mensagens")?.click()}else command("Quais mensagens não li? Apenas resuma.")};
+ if(q("city"))q("city").onsubmit=e=>{e.preventDefault();db.city=e.target.querySelector("input").value.trim();save();loadWeather()};
+ if(q("name"))q("name").onsubmit=e=>{e.preventDefault();db.name=e.target.querySelector("input").value.trim();save();go("Hoje")};
+ if(q("search"))q("search").oninput=e=>{for(const line of page.querySelectorAll(".filter"))line.hidden=!line.textContent.toLowerCase().includes(e.target.value.toLowerCase())};
+ if(q("add"))q("add").onsubmit=e=>{
+  e.preventDefault();const item=Object.fromEntries(new FormData(e.target));
+  if(tab==="Casa"&&!/^https:\/\//i.test(item.value))return notice("Use um endereço HTTPS.");
+  if(!item.text.trim())return;
+  db.rows.unshift({...item,id:crypto.randomUUID(),type:tab,date:stamp()});
+  try{save()}catch{db.rows.shift();return notice("Armazenamento cheio.")}render();
+ };
+ if(q("iss")){loadSpace();q("reload").onclick=loadSpace}
+ transcript();
+}
+page.onclick=e=>{
+ const d=e.target.dataset;
+ if(d.go)return go(d.go);
+ if(d.done||d.del||d.preview){
+  const rec=db.rows.find(r=>r.id===(d.done||d.del||d.preview));
+  if(!rec)return;
+  if(d.preview){
+   const f=document.createElement("iframe");f.sandbox="";f.title="Prévia isolada";
+   f.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src '+String.fromCharCode(39)+'none'+String.fromCharCode(39)+'; style-src '+String.fromCharCode(39)+'unsafe-inline'+String.fromCharCode(39)+'; img-src data:;">'+rec.value;
+   q("preview").replaceChildren(f);return;
+  }
+  if(d.done){rec.done=!rec.done;rec.notified=false}
+  if(d.del&&confirm("Excluir este registro local?"))db.rows=db.rows.filter(r=>r!==rec);
+  save();render();
+ }
+};
+async function get(url){const r=await fetch(url,{referrerPolicy:"no-referrer",signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error();return r.json()}
+async function loadWeather(){
+ if(!db.city)return;
+ const city=db.city;
+ try{
+  const place=(await get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name="+encodeURIComponent(city))).results[0];
+  const data=await get("https://api.open-meteo.com/v1/forecast?latitude="+place.latitude+"&longitude="+place.longitude+"&current=temperature_2m&hourly=temperature_2m&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1");
+  if(db.city!==city)return;
+  temp={...data,place:place.name};
+ }catch{temp=null;db.weatherError="Confira a cidade ou a conexão."}
+ if(q("weather"))q("weather").innerHTML=weather();
+}
+async function loadSpace(){
+ try{
+  const x=await get("https://api.wheretheiss.at/v1/satellites/25544");
+  if(!q("iss"))return;
+  q("iss").innerHTML='<strong>'+x.altitude.toFixed(1)+' km</strong> de altitude<p>'+Math.round(x.velocity)+' km/h · '+fmt(x.timestamp*1000)+'</p><svg viewBox="0 0 360 180"><defs><pattern id="mesh" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M0 15V0H15" stroke="#194468" fill="none"/></pattern></defs><rect width="360" height="180" fill="url(#mesh)"/><circle cx="'+(180+x.longitude)+'" cy="'+(90-x.latitude)+'" r="4" fill="#49e2ff"/></svg><p>'+x.latitude.toFixed(3)+'°, '+x.longitude.toFixed(3)+'°</p><a rel="noreferrer" target="_blank" href="https://www.openstreetmap.org/?mlat='+x.latitude+'&mlon='+x.longitude+'">Ver no mapa ↗</a>';
+ }catch{if(q("iss"))q("iss").textContent="Posição indisponível."}
+}
+function sources(){
+ loadWeather();
+ if(!cloud&&!mobile)get("/api/hoje").then(d=>{today=d;if(q("agenda"))q("agenda").innerHTML=agenda();if(q("weather"))q("weather").innerHTML=weather()}).catch(()=>{});
+ get("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=5").then(d=>{feed=d.hits;if(q("news"))q("news").innerHTML=news()}).catch(()=>{});
+ get("https://api.frankfurter.dev/v1/"+new Date(Date.now()-30*86400000).toISOString().slice(0,10)+"..?base=USD&symbols=BRL").then(d=>{fx=d;if(q("quote"))q("quote").innerHTML=quote(tab==="Mercado")}).catch(()=>{});
+}
+function mode(){return (cloud?document.body.dataset.mode:document.body.dataset.estado)||""}
+function mic(){if(cloud)run("mic");else if(mobile)run("segurar");else window.orbitaMic?.()}
+q("listen").onclick=mic;
+q("halt").onclick=()=>cloud?run("stop"):window.orbitaStop?.();
+let raf,last=0;
+function orbit(on){
+ cancelAnimationFrame(raf);shell.classList.toggle("orbit",on);
+ q("blueOrb").hidden=q("voiceUI").hidden=!on;q("voice").textContent=on?"← Painel":"◉ Modo voz";
+ if(on){transcript();raf=requestAnimationFrame(draw)}
+}
+q("voice").onclick=()=>orbit(!shell.classList.contains("orbit"));
+function draw(ms){
+ raf=requestAnimationFrame(draw);if(ms-last<32||document.hidden)return;last=ms;
+ const c=q("blueOrb"),g=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,k=Math.min(2,devicePixelRatio);
+ if(c.width!==Math.floor(w*k)||c.height!==Math.floor(h*k)){c.width=w*k;c.height=h*k}
+ g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
+ const t=ms/1000,m=mode(),talk=["ouvindo","falando","pensando","transcrevendo"].includes(m);
+ q("listen").textContent=m==="ouvindo"?"Enviar":talk?m+"…":"Falar";
+ g.translate(w/2,h*.416);
+ const R=Math.min(w*.315,h*.225),A=talk?.095:.043;
+ let glow=g.createRadialGradient(0,0,0,0,0,R*1.65);
+ glow.addColorStop(0,"#063b9e44");glow.addColorStop(.58,"#037aff42");glow.addColorStop(1,"#008aff00");g.fillStyle=glow;g.fillRect(-2*R,-2*R,4*R,4*R);
+ g.globalCompositeOperation="lighter";
+ for(let j=0;j<27;j++){
+  g.beginPath();let phase=j*.31+t*.9;
+  for(let i=0;i<=240;i++){
+   const u=i*Math.PI/120,r=R*(1+A*Math.sin(4*u+phase+t)+.055*Math.cos(3*u-phase)+.04*Math.sin(u*7+j*.62-t)+.05*Math.sin(j*.4+t));
+   g.lineTo(r*Math.cos(u),r*Math.sin(u))
+  }
+  g.closePath();g.lineWidth=j%6===0?1.35:.6;g.strokeStyle=m==="ouvindo"?"#32ffde50":"#29baff4a";g.stroke()
+ }
+ g.globalCompositeOperation="source-over";
+}
+function tick(){
+ q("clock").textContent=stamp();
+ for(const r of upcoming())if(!r.notified&&new Date(r.when)<=new Date()){
+  r.notified=true;save();notice("Lembrete · "+r.text);
+ }
+}
+let booted=false;
+function boot(){
+ if(booted||cloud&&!document.body.classList.contains("ready"))return;
+ booted=true;show(localStorage.getItem("orbita.open")!=="0");tick();sources();
+ setInterval(tick,15000);setInterval(sources,1800000);
+}
+new MutationObserver(boot).observe(document.body,{attributes:true,attributeFilter:["class"]});
+new MutationObserver(transcript).observe($(cloud?"chat":"historico")||$("resposta"),{childList:true,subtree:true});
+const status=cloud?$("status"):$("aviso");
+if(status)new MutationObserver(()=>{if(!shell.hidden&&status.textContent)notice(status.textContent)}).observe(status,{childList:true,subtree:true});
+boot();
+})();
+</script></body></html>

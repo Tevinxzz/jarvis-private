@@ -1,0 +1,140 @@
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="/icone.png">
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+<style>
+  #dica { display: none !important; }
+  .legenda { bottom: 240px !important; }
+  #toque, #rapidos { position: fixed; z-index: 50; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; align-items: center; }
+  #toque { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  #rapidos { bottom: calc(132px + env(safe-area-inset-bottom)); flex-wrap: wrap; padding: 0 10px; }
+  #toque button, #rapidos button, #painel button, #abrir {
+    border: 1px solid rgba(90, 200, 255, .7); background: rgba(6, 19, 28, .88); color: #eee; font: 14px -apple-system, sans-serif;
+    border-radius: 20px; padding: 10px 13px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  #toque #segurar { width: 96px; height: 96px; border-radius: 50%; border-width: 2px; letter-spacing: .2em; text-transform: uppercase;
+    box-shadow: 0 0 24px rgba(90, 200, 255, .5), inset 0 0 22px rgba(90, 200, 255, .25); }
+  body[data-estado="ouvindo"] #toque #segurar { background: #ffaa3c; border-color: #ffaa3c; color: #000; box-shadow: 0 0 40px #ffaa3c; }
+  #abrir { position: fixed; z-index: 60; left: 16px; right: 16px; bottom: calc(190px + env(safe-area-inset-bottom)); padding: 16px;
+    background: #5ac8ff; color: #000; text-align: center; font-weight: 600; text-decoration: none; }
+  #painel { position: fixed; z-index: 70; inset: 0; background: rgba(2, 8, 16, .97); color: #eee; font: 15px -apple-system, sans-serif;
+    display: none; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+  #painel.aberto { display: flex; }
+  #painel header { display: flex; justify-content: space-between; align-items: center; letter-spacing: .3em; text-transform: uppercase; }
+  #corpoPainel { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; margin-top: 14px; }
+  .item { border: 1px solid rgba(90, 200, 255, .25); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .item small { display: block; color: #5ac8ff; margin-bottom: 4px; }
+  .grade-botoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  #painel img { width: 100%; border: 1px solid rgba(90, 200, 255, .4); border-radius: 8px; }
+
+  body #engrenagem {display:grid!important;opacity:1!important;place-items:center;z-index:68;min-width:44px;min-height:44px;top:calc(10px + env(safe-area-inset-top))!important}
+  body #config {z-index:120!important}
+  #config .config-caixa {max-height:88dvh!important;overflow:auto;overscroll-behavior:contain}
+  #config button,#config select {min-height:44px}
+  #config [data-tab="central"],#config [data-tab="teclas"],#config #voz>.linha,#config #voz>.config-nota:first-of-type,
+  #config label:has(#dicasSolar),body #solar,body.compacto #rapidos,body.digitando #rapidos {display:none!important}
+  body #caixa {display:none!important}
+  body.digitando #caixa {display:block!important;position:fixed;top:20%;left:5%;width:90%;z-index:66;transform:none!important}
+  body #entrada {font-size:16px!important}
+  body #rapidos button,body #toque button {border-color:var(--solarTone);min-height:44px}
+  body #toque #segurar {box-shadow:0 0 22px color-mix(in srgb,var(--solarTone) 35%,transparent)}
+  body #rapidos {flex-wrap:wrap;overflow:visible;justify-content:center}
+  body #rapidos button {flex-shrink:0}
+  body.compacto .legenda {bottom:144px!important}
+</style>
+<script>
+  // Tela do PC rodando no iPhone: sem escuta contínua (o iOS não deixa) e com botões no lugar do teclado.
+  window.CELULAR = true;
+  localStorage.setItem("jarvis-maos-livres", "nao");
+  localStorage.setItem("jarvis-sempre-ouvindo", "nao");
+  localStorage.setItem("jarvis-robotico", "nao");  // no iPhone o efeito já vem gravado no áudio
+  if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
+
+  addEventListener("DOMContentLoaded", () => {
+    const tecla = (tipo, key, code, alvo) => (alvo || window).dispatchEvent(new KeyboardEvent(tipo, { key, code, bubbles: true }));
+    const criar = (tag, props, pai) => { const e = Object.assign(document.createElement(tag), props); if (pai) pai.appendChild(e); return e; };
+    const botao = (rotulo, pai, acao, id) => { const b = criar("button", { textContent: rotulo, type: "button" }, pai); if (id) b.id = id; b.addEventListener("click", acao); return b; };
+    // manda um pedido escrito pelo mesmo caminho da caixa de digitar
+    const pedir = (texto) => { fechar(); tecla("keydown", "t", "KeyT"); const c = document.getElementById("entrada"); c.value = texto; tecla("keydown", "Enter", "Enter", c); };
+
+    // ---- histórico (fica só neste aparelho)
+    const ler = () => { try { return JSON.parse(localStorage.getItem("jarvis-historico")) || []; } catch (_) { return []; } };
+    const guardar = (quem, texto) => { const h = ler(); h.push({ quem, texto, hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) });
+      localStorage.setItem("jarvis-historico", JSON.stringify(h.slice(-60))); };
+
+    // ---- painel
+    const painel = criar("div", { id: "painel" }, document.body);
+    const topo = criar("header", {}, painel), titulo = criar("span", {}, topo);
+    botao("Fechar", topo, () => fechar());
+    const corpo = criar("div", { id: "corpoPainel" }, painel);
+    function fechar() { painel.classList.remove("aberto"); corpo.textContent = ""; }
+    function abrir(nome) { titulo.textContent = nome; corpo.textContent = ""; painel.classList.add("aberto"); }
+    const item = (cabeca, texto) => { const d = criar("div", { className: "item" }, corpo); criar("small", { textContent: cabeca }, d); criar("div", { textContent: texto }, d); return d; };
+
+    async function mensagens() {
+      abrir("Mensagens");
+      const r = await fetch("/api/mensagens"); const lista = r.ok ? await r.json() : [];
+      if (!lista.length) item("", "Nenhuma mensagem nova desde que o JARVIS começou a vigiar.");
+      lista.forEach((m) => botao("Responder", item(m.hora + " · " + m.quem + " · " + m.onde, m.texto),
+        () => pedir("Quero responder " + m.quem + " no " + m.onde + ". Pergunte o que mandar.")));
+    }
+    function historico() {
+      abrir("Histórico");
+      const h = ler().reverse();
+      if (!h.length) item("", "Ainda não há conversa.");
+      h.forEach((x) => item(x.hora + " · " + x.quem, x.texto));
+      botao("Apagar histórico", corpo, () => { localStorage.removeItem("jarvis-historico"); historico(); });
+    }
+    function pc() {
+      abrir("Meu PC");
+      const foto = criar("img", { alt: "Tela do PC" }, corpo);
+      const aviso = criar("div", {}, corpo);
+      const ver = () => { aviso.textContent = "Carregando a tela..."; foto.src = "/api/tela?t=" + Date.now(); };
+      foto.onload = () => aviso.textContent = ""; foto.onerror = () => aviso.textContent = "Não consegui ver a tela do PC.";
+      const grade = criar("div", { className: "grade-botoes" }, corpo);
+      const mandar = async (acao) => { const r = await fetch("/api/pc", { method: "POST", body: acao }); aviso.textContent = r.ok ? "Feito." : "Não deu certo."; };
+      botao("Atualizar tela", grade, ver);
+      [["Volume −", "volume_menos"], ["Volume +", "volume_mais"], ["Anterior", "anterior"], ["Tocar/Pausar", "tocar"], ["Próxima", "proxima"], ["Mudo", "mudo"]]
+        .forEach(([r, a]) => botao(r, grade, () => mandar(a)));
+      botao("Desligar PC", grade, async () => { if (confirm("Desligar o PC em 30 segundos?")) { await mandar("desligar"); aviso.textContent = "Desliga em 30 s. Toque em Cancelar pra parar."; } });
+      botao("Cancelar", grade, () => mandar("cancelar_desligar"));
+      ver();
+    }
+
+    // ---- botões
+    const rapidos = criar("div", { id: "rapidos" }, document.body);
+    botao("Me atualiza", rapidos, () => pedir("me atualiza"));
+    botao("Vou jogar", rapidos, () => pedir("modo jogo no PC"));
+    botao("Mensagens", rapidos, mensagens);
+    botao("Meu PC", rapidos, pc);
+    botao("Histórico", rapidos, historico);
+    const caixa = criar("div", { id: "toque" }, document.body);
+    botao("Digitar", caixa, () => tecla("keydown", "t", "KeyT"));
+    // um toque começa a falar; ele envia sozinho no silêncio (ou num segundo toque)
+    botao("Falar", caixa, () => {
+      const estado = document.body.dataset.estado, ouvindo = estado === "ouvindo";
+      if (estado === "pensando" || estado === "transcrevendo") {  // tocar agora cancelaria o que ele está fazendo
+        const a = document.getElementById("aviso"); a.textContent = "Aguarde, Senhor. Ainda estou fazendo."; setTimeout(() => a.textContent = "", 3000); return;
+      }
+      tecla(ouvindo ? "keyup" : "keydown", " ", "Space");
+    }, "segurar");
+    botao("Nova", caixa, () => tecla("keydown", "n", "KeyN"));
+    addEventListener("touchend", () => tecla("keydown", "Shift", "ShiftLeft"));  // o iPhone libera o som num toque
+
+    // ---- respostas: histórico e abrir apps
+    const escuta = new EventSource("/api/eventos");
+    escuta.onmessage = (ev) => {
+      const e = JSON.parse(ev.data);
+      if (e.tipo === "voce") { guardar("Você", e.texto); document.getElementById("abrir")?.remove(); }
+      if (e.tipo !== "resposta") return;
+      guardar("JARVIS", e.texto);
+      document.getElementById("abrir")?.remove();
+      if (!e.abrir) return;
+      // tenta abrir sozinho; o link "do app" (youtube://, maps://) abre o app em vez da página
+      const direto = e.abrir.replace(/^https:\/\/(www\.|m\.)?youtube\.com\//i, "youtube://www.youtube.com/")
+                            .replace(/^https:\/\/maps\.apple\.com\//i, "maps://");
+      const a = criar("a", { id: "abrir", href: direto, textContent: "Abrir: " + direto.split(":")[0] }, document.body);
+      a.addEventListener("click", () => setTimeout(() => a.remove(), 500));
+      setTimeout(() => { location.href = direto; }, 300);
+    };
+  });
+</script>

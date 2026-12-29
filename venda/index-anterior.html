@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>JARVIS — assistente de voz para Windows</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#04070d radial-gradient(1200px 600px at 50% -100px,#0d2a4a,transparent) no-repeat;color:#dbeafe;font:17px/1.65 system-ui,sans-serif}
+nav,section,footer{max-width:1040px;margin:auto;padding:0 22px}
+nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding-top:18px;font-size:14px}nav b{letter-spacing:.35em;color:#5ee7ff;margin-right:auto}
+a{color:#5ee7ff;text-decoration:none}section{padding-top:80px}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);line-height:1.1;margin:.2em 0}h2{font-size:clamp(1.6rem,4vw,2.4rem);margin:0 0 6px}
+.olho{color:#5ee7ff;font-size:12px;letter-spacing:.3em;text-transform:uppercase}.centro{text-align:center}.sub{color:#8aa4bd;margin-top:0}
+.orbe{width:190px;height:190px;margin:30px auto;border-radius:50%;border:2px solid #5ee7ff;box-shadow:0 0 60px #2bb8ff88,inset 0 0 60px #2bb8ff66;animation:p 4s ease-in-out infinite}
+@keyframes p{50%{transform:scale(1.07);box-shadow:0 0 90px #2bb8ffaa,inset 0 0 40px #2bb8ff66}}
+@media(prefers-reduced-motion:reduce){.orbe{animation:none}}
+.btn,button{display:inline-block;background:#5ee7ff;color:#04121a;font:700 16px system-ui;border:0;border-radius:10px;padding:13px 24px;cursor:pointer;margin:6px}
+.btn.v{background:none;color:#5ee7ff;border:1px solid #29465e}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:22px}
+.c{background:#0b131ecc;border:1px solid #1d3346;border-radius:16px;padding:22px}.c h3{margin:0 0 6px;font-size:1.05rem;color:#9ff0ff}.c p{margin:0;color:#a9bed3}
+.fala{max-width:560px;margin:14px auto;text-align:left}.fala p{padding:12px 18px;border-radius:14px;background:#0b131e;border:1px solid #1d3346}.fala p.eu{margin-left:60px;background:#10283d}.fala p.ele{margin-right:60px}
+table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border-bottom:1px solid #1d3346;padding:12px;text-align:left}th{color:#5ee7ff}
+input{width:100%;font:inherit;padding:13px;border-radius:10px;border:1px solid #29465e;background:#08101a;color:inherit;margin-top:10px}
+.plano{max-width:460px;margin:24px auto;border-color:#5ee7ff;box-shadow:0 0 50px #2bb8ff33}.preco{font-size:3.2rem;font-weight:800;color:#fff}.plano button{width:100%;margin:12px 0 6px}
+small{color:#8aa4bd}footer{padding-top:70px;padding-bottom:40px;font-size:14px;color:#8aa4bd}details{margin:8px 0}summary{cursor:pointer;color:#dbeafe}
+</style></head><body>
+<nav><b>JARVIS</b><a href="#recursos">Recursos</a><a href="#demo">Demonstração</a><a href="#plano">Comprar</a><a href="#legal">Termos e privacidade</a></nav>
+
+<section class="centro" style="padding-top:46px"><div class="olho">Assistente de voz para Windows</div>
+<h1>Fale. O JARVIS faz.</h1><p class="sub">Seu computador obedecendo por voz: programas, mensagens, lembretes e o resumo do seu dia.</p>
+<div class="orbe" aria-hidden="true"></div>
+<a class="btn" href="#plano">Quero o meu JARVIS</a><a class="btn v" href="#demo">Ver como funciona</a></section>
+
+<section id="recursos"><div class="olho">O que ele faz</div><h2>Um assistente, várias funções</h2>
+<div class="g">
+<div class="c"><h3>Programas e sites</h3><p>Abre o que você pedir, sem procurar no menu.</p></div>
+<div class="c"><h3>Mensagens</h3><p>Lê o que chegou no WhatsApp e só envia depois da sua confirmação.</p></div>
+<div class="c"><h3>Lembretes e rotinas</h3><p>Avisa na hora certa e repete tarefas todos os dias.</p></div>
+<div class="c"><h3>Seu dia</h3><p>Clima, notícias e cotações em um só pedido.</p></div>
+<div class="c"><h3>Controle do PC</h3><p>Volume, modo jogo, mouse e teclado por voz.</p></div>
+<div class="c"><h3>Tela ao vivo</h3><p>Cartões que explicam a resposta e um globo do mundo.</p></div>
+</div></section>
+
+<section id="demo" class="centro"><div class="olho">Demonstração</div><h2>Uma conversa de exemplo</h2>
+<div class="fala"><p class="eu">Jarvis, me atualiza.</p><p class="ele">Senhor, aqui vai o clima, as mensagens e o dólar de hoje.</p><p class="eu">Me lembra de beber água em vinte minutos.</p><p class="ele">Feito, Senhor.</p></div></section>
+
+<section><div class="olho">Comparativo</div><h2>Chat comum ou JARVIS</h2>
+<table><tr><th></th><th>Chat comum</th><th>JARVIS</th></tr>
+<tr><td>Conversa por voz</td><td>Às vezes</td><td>Sim</td></tr>
+<tr><td>Age no seu computador</td><td>Em geral, não</td><td>Sim</td></tr>
+<tr><td>Lembretes e rotinas</td><td>Limitado</td><td>Sim</td></tr>
+<tr><td>Pede confirmação antes de enviar ou apagar</td><td>Varia</td><td>Sim</td></tr></table></section>
+
+<section id="plano" class="centro"><div class="olho">Plano único</div><h2>Leve o JARVIS para o seu PC</h2>
+<div class="c plano"><div class="preco">R$ 100</div><p>no Pix · pagamento único · 1 computador</p>
+<form id="f" name="compra" method="POST" data-netlify="true"><input type="hidden" name="form-name" value="compra"><input name="nome" placeholder="seu nome" required><input type="email" name="email" placeholder="seu e-mail" required><button>Cadastrar e pagar com Pix</button></form>
+<small>A chave e o instalador chegam no e-mail cadastrado depois que o pagamento for conferido.</small><p id="erro"></p></div>
+<p class="sub">Requisitos: Windows 10 ou 11, microfone, internet e uma conta própria do Claude (Claude Code), com assinatura paga à parte.</p></section>
+
+<footer id="legal">
+<details><summary>Termos de uso</summary><p>A licença vale para um computador e é pessoal. O JARVIS depende do Windows, da internet e do Claude Code, contratado à parte, e pode errar: confira o que for importante. Não revenda nem redistribua o instalador ou a chave.</p></details>
+<details><summary>Privacidade</summary><p>Guardamos seu e-mail, seu nome, os dados do pagamento, a chave e o identificador do computador ativado, só para entregar e validar a licença. O pagamento é feito por Pix. Você pode pedir a exclusão dos dados, o que encerra a licença.</p></details>
+<details><summary>Reembolso</summary><p>Você pode desistir em até 7 dias da compra e receber o valor integral. A chave é cancelada com o estorno.</p></details>
+</footer>
+<script>f.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(f))});if(!r.ok)throw 0;location.href="https://nubank.com.br/cobrar/12wpo9/6b32b717-d767-4161-b877-75a7d87636ee"}catch(x){erro.textContent="Não foi possível cadastrar. Tente de novo."}}</script>
+</body></html>

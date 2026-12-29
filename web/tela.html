@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS · Tela extra</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; color: #e4f7ff; font: 12.5px/1.45 Consolas, "SF Mono", monospace;
+    background-image: linear-gradient(#4daaff22 1px, transparent 1px), linear-gradient(90deg, #4daaff22 1px, transparent 1px),
+      radial-gradient(ellipse at 50% 50%, #0a4cbb, #032e84 40%, #000a30 82%);
+    background-size: 46px 46px, 46px 46px, 100% 100%; }
+  canvas#orbe { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #estado { position: fixed; top: 22px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 16px; letter-spacing: .55em; color: #5ee4ff; text-shadow: 0 0 12px #27d3fc; }
+  #nomeTela { position: fixed; top: 48px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .3em; color: #6fd6ff; text-transform: uppercase; }
+  button { font: inherit; color: #c8f3ff; background: #06225599; border: 1px solid #27d3fc55; border-radius: 8px; padding: 6px 12px; cursor: pointer; letter-spacing: .1em; }
+  button:hover { border-color: #5ee4ff; }
+  .botoes { position: fixed; right: 14px; top: 14px; display: flex; gap: 8px; z-index: 40; }
+  .w { position: absolute; border: 1px solid #27d3fc88; border-radius: 12px; background: linear-gradient(155deg, #0a3478e6, #04143ce6);
+    box-shadow: 0 0 22px #1d9bff44, inset 0 0 16px #0b89ff22; display: flex; flex-direction: column; min-width: 220px; min-height: 120px; }
+  .w header { cursor: move; display: flex; align-items: center; gap: 8px; padding: 8px 10px; user-select: none; touch-action: none; }
+  .w header small { display: block; font-size: 9px; letter-spacing: .22em; color: #59dcff; }
+  .w header b { font-size: 14px; }
+  .w header button { margin-left: auto; padding: 1px 8px; }
+  .w main { flex: 1; overflow: auto; padding: 0 10px 10px; scrollbar-width: thin; }
+  .w main p { margin: 0; padding: 5px 0; border-top: 1px solid #27d3fc22; overflow-wrap: anywhere; font-family: "Segoe UI", sans-serif; }
+  .w main small { display: block; font: 600 9px Consolas; letter-spacing: .14em; color: #6fd6ff; }
+  .w main a { color: inherit; text-decoration: none; }
+  .puxa { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; border-right: 3px solid #5ee4ff; border-bottom: 3px solid #5ee4ff; border-radius: 0 0 12px 0; }
+  .medida { position: absolute; right: 24px; bottom: 4px; font-size: 9px; letter-spacing: .16em; color: #8fd8ff; display: none; }
+  .w.mexendo { border-color: #7ffcff; } .w.mexendo .medida { display: block; }
+  aside { position: fixed; right: 0; top: 0; bottom: 0; width: 330px; z-index: 50; padding: 16px; overflow: auto; background: #04163cf7; border-left: 1px solid #27d3fc66; }
+  aside[hidden] { display: none; }
+  aside h2 { font-size: 13px; letter-spacing: .24em; color: #5ee4ff; }
+  aside input[type=text] { width: 100%; background: #031438; color: #fff; border: 1px solid #27d3fc55; border-radius: 8px; padding: 8px; font: inherit; }
+  aside label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #27d3fc44; border-radius: 9px; padding: 9px 10px; margin-top: 8px; cursor: pointer; }
+  aside label.filho { margin-left: 24px; }
+  aside label em { display: block; font-style: normal; font-size: 10px; color: #8fc4e8; }
+  .anel { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; margin-right: 12px; font-size: 9px; letter-spacing: .14em; }
+  .anel i { font-style: normal; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, #061a46 76%, transparent 78%), conic-gradient(#35d8ff calc(var(--v) * 1%), #12407e 0); }
+</style>
+<body>
+<canvas id="orbe"></canvas>
+<div id="estado">EM ESPERA</div>
+<div id="nomeTela"></div>
+<div id="pecas"></div>
+<div class="botoes"><button id="abrirPainel">Personalizar tela</button><button id="cheia">⛶ Tela cheia</button></div>
+<aside id="painel" hidden></aside>
+<script src="/anel.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cria = (tag, pai, texto, cls) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.textContent = texto;  // texto de sites e mensagens nunca vira HTML
+    pai?.appendChild(e);
+    return e;
+  };
+  const numero = Number(new URLSearchParams(location.search).get("n")) || 1;
+  const CHAVE = "jarvis.tela." + numero;
+  let cfg = { nome: "Centro de Comando " + numero, pecas: { orbe: {}, agenda: {}, mensagens: {} } };
+  try { cfg = JSON.parse(localStorage.getItem(CHAVE)) || cfg; } catch {}
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch {} };
+  let dados = { noticias: [], radar: {}, mensagens: [], lembretes: [], agenda: [], mercado: [], sistema: {}, servicos: [], clima: "" };
+  const falas = [];
+
+  const linhas = (caixa, itens, monta, vazio) => {
+    if (!itens.length) cria("p", caixa, vazio);
+    for (const i of itens) monta(cria("p", caixa), i);
+  };
+  const comFonte = (p, [fonte, texto]) => { cria("small", p, fonte); cria("span", p, texto); };
+  const FIXAS = {
+    agenda: ["Agenda · hoje", "Seu dia", "Compromissos e lembretes", (c) => linhas(c, [...dados.agenda.map((t) => ["Agenda", t]), ...dados.lembretes], comFonte, "Nenhum compromisso registrado.")],
+    mensagens: ["Comunicações", "Pedem sua atenção", "Mensagens recebidas", (c) => linhas(c, dados.mensagens.map(([h, onde, quem, t]) => [h + " · " + onde + " · " + quem, t]), comFonte, "Nenhuma mensagem nova.")],
+    clima: ["Panorama", "Clima", "Agora, hoje e amanhã", (c) => cria("p", c, dados.clima || "Buscando…")],
+    mercado: ["Mercado", "Cotações", "Câmbio e bolsas", (c) => linhas(c, dados.mercado.filter(Boolean), (p, t) => { p.textContent = t; }, "Buscando…")],
+    sistema: ["Sistema", "Telemetria", "Uso do computador", (c) => {
+      for (const [nome, v] of Object.entries(dados.sistema)) {
+        const a = cria("div", c, undefined, "anel"), i = cria("i", a, v == null ? "–" : v + "%");
+        i.style.setProperty("--v", v || 0); cria("span", a, nome);
+      }
+    }],
+    servicos: ["Núcleo", "Serviços", "O que está ligado", (c) => linhas(c, dados.servicos, (p, [n, ok]) => { p.textContent = (ok ? "● ONLINE   " : "○ PARADO   ") + n; }, "—")],
+    transcricao: ["Sessão", "Transcrição", "Última fala e resposta", (c) => linhas(c, falas.slice(-8), comFonte, "Diga “Jarvis”.")],
+  };
+  const definicao = (id) => {
+    if (FIXAS[id]) return FIXAS[id];
+    const tema = id.slice(4);
+    return ["Radar · notícias", tema, "Card da categoria", (c) => linhas(c, dados.radar[tema] || [], (p, [fonte, titulo, link]) => {
+      cria("small", p, fonte);
+      const a = cria("a", p, titulo);
+      if (/^https:\/\//.test(link || "")) { a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    }, "Buscando…")];
+  };
+
+  function arrumar() {
+    const ids = Object.keys(cfg.pecas).filter((i) => i !== "orbe"), alt = Math.max(200, (innerHeight - 100) / Math.ceil(ids.length / 2 || 1) - 14);
+    ids.forEach((id, n) => Object.assign(cfg.pecas[id], { x: n % 2 ? innerWidth - 354 : 14, y: 80 + Math.floor(n / 2) * (alt + 14), w: 340, h: alt }));
+    salvar(); desenhar();
+  }
+  function arrastavel(alvo, janela, p, modo) {
+    alvo.onpointerdown = (ev) => {
+      if (ev.target.tagName === "BUTTON") return;
+      ev.preventDefault(); alvo.setPointerCapture(ev.pointerId); janela.classList.add("mexendo");
+      const ini = { x: ev.clientX, y: ev.clientY, ...p };
+      alvo.onpointermove = (e) => {
+        if (modo === "mover") { p.x = Math.max(0, Math.min(innerWidth - 80, ini.x_ + e.clientX - ini.x)); p.y = Math.max(0, Math.min(innerHeight - 40, ini.y_ + e.clientY - ini.y)); }
+        else { p.w = Math.max(220, ini.w + e.clientX - ini.x); p.h = Math.max(120, ini.h + e.clientY - ini.y); }
+        posicionar(janela, p);
+      };
+      ini.x_ = p.x; ini.y_ = p.y;
+      alvo.onpointerup = () => { alvo.onpointermove = null; janela.classList.remove("mexendo"); salvar(); };
+    };
+  }
+  function posicionar(janela, p) {
+    Object.assign(janela.style, { left: p.x + "px", top: p.y + "px", width: p.w + "px", height: p.h + "px" });
+    janela.querySelector(".medida").textContent = (p.w < 440 ? "COMPACTO" : "PANORÂMICO") + " · " + Math.round(p.w) + " × " + Math.round(p.h);
+  }
+  function desenhar() {
+    $("nomeTela").textContent = cfg.nome;
+    const caixa = $("pecas");
+    if (caixa.querySelector(".mexendo")) return;
+    const rolagens = Object.fromEntries([...caixa.children].map((j) => [j.dataset.id, j.querySelector("main").scrollTop]));
+    caixa.textContent = "";
+    for (const [id, p] of Object.entries(cfg.pecas)) {
+      if (id === "orbe") continue;
+      if (p.x === undefined) return arrumar();
+      const [chapeu, titulo, , monta] = definicao(id), janela = cria("section", caixa, undefined, "w");
+      janela.dataset.id = id;
+      const h = cria("header", janela), nome = cria("div", h);
+      cria("small", nome, chapeu.toUpperCase()); cria("b", nome, titulo);
+      cria("button", h, "✕").onclick = () => { delete cfg.pecas[id]; salvar(); desenhar(); painel(); };
+      const corpo = cria("main", janela);
+      monta(corpo);
+      cria("span", janela, "", "medida");
+      const puxa = cria("div", janela, undefined, "puxa");
+      posicionar(janela, p);
+      corpo.scrollTop = rolagens[id] || 0;
+      arrastavel(h, janela, p, "mover"); arrastavel(puxa, janela, p, "tamanho");
+    }
+  }
+  function painel() {
+    const a = $("painel");
+    if (a.hidden) return;
+    a.textContent = "";
+    cria("h2", a, "PERSONALIZAR TELA");
+    cria("div", a, "Nome da tela");
+    const n = cria("input", a); n.type = "text"; n.value = cfg.nome; n.maxLength = 40;
+    n.oninput = () => { cfg.nome = n.value; salvar(); $("nomeTela").textContent = cfg.nome; };
+    cria("button", a, "Reorganizar peças").onclick = arrumar;
+    const opcao = (id, titulo, texto, filho) => {
+      const l = cria("label", a, undefined, filho ? "filho" : ""), c = cria("input", l);
+      c.type = "checkbox"; c.checked = id in cfg.pecas;
+      const d = cria("div", l, titulo); cria("em", d, texto);
+      c.onchange = () => {
+        if (c.checked) cfg.pecas[id] = id === "orbe" ? {} : { x: innerWidth / 2 - 170, y: 100, w: 340, h: 260 };
+        else delete cfg.pecas[id];
+        salvar(); desenhar();
+      };
+    };
+    opcao("orbe", "Orbe de voz", "Animação central sincronizada");
+    for (const [id, [, titulo, texto]] of Object.entries(FIXAS)) opcao(id, titulo, texto);
+    cria("p", a, "Notícias por categoria (um card para cada)");
+    for (const tema of Object.keys(dados.radar)) opcao("not:" + tema, tema, "Adicionar card independente", true);
+    cria("button", a, "Fechar").onclick = () => { a.hidden = true; };
+  }
+  $("abrirPainel").onclick = () => { $("painel").hidden = !$("painel").hidden; painel(); };
+  $("cheia").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+  async function atualizar() {
+    try {
+      const r = await fetch("/api/hud");
+      if (r.ok) { dados = await r.json(); desenhar(); }
+    } catch {}
+  }
+  let estado = "parado";
+  const NOMES = { parado: "EM ESPERA", ouvindo: "OUVINDO", transcrevendo: "ENTENDENDO", pensando: "PENSANDO", falando: "FALANDO", aquecendo: "CONECTANDO" };
+  const fonte = new EventSource("/api/eventos");
+  fonte.onmessage = (ev) => {
+    const e = JSON.parse(ev.data);
+    if (e.tipo === "estado") estado = e.estado;
+    if (e.tipo === "voce") falas.push(["Você", e.texto]);
+    if (e.tipo === "resposta" && e.texto) { falas.push(["JARVIS", e.texto]); estado = "falando"; setTimeout(() => { estado = "parado"; $("estado").textContent = NOMES.parado; }, Math.min(20000, e.texto.length * 70)); }
+    $("estado").textContent = NOMES[estado] || "EM ESPERA";
+    desenhar();
+  };
+  const tela = $("orbe"), g = tela.getContext("2d");
+  let fase = 0;
+  (function pinta() {
+    requestAnimationFrame(pinta);
+    if (tela.width !== innerWidth || tela.height !== innerHeight) { tela.width = innerWidth; tela.height = innerHeight; }
+    g.clearRect(0, 0, tela.width, tela.height);
+    if (!("orbe" in cfg.pecas)) return;
+    const vivo = estado === "falando" || estado === "ouvindo";
+    fase += vivo ? .02 : .008;
+    // nesta tela não há o áudio da voz: o anel só acompanha o estado
+    desenharAnel(g, innerWidth / 2, innerHeight / 2, Math.min(innerWidth, innerHeight) * .24, fase, vivo ? .12 : 0, estado, false);
+  })();
+  desenhar(); atualizar(); setInterval(atualizar, 5000);
+})();
+</script>
+</body>
+</html>

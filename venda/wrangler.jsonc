@@ -1,0 +1,9 @@
+{
+  "name": "jarvis-loja",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  // PRECO em reais, ex.: "97". Vazio = vendas fechadas.
+  "vars": { "PRECO": "100" },
+  "kv_namespaces": [{ "binding": "PEDIDOS", "id": "PREENCHER" }],
+  "r2_buckets": [{ "binding": "ARQUIVOS", "bucket_name": "jarvis-instalador" }]
+}

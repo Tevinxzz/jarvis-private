@@ -1,0 +1,15 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { pedido, admin } from "./nucleo.mjs";
+const m = new Map();
+const loja = { get: async (i) => m.get(i) ?? null, set: async (i, v) => m.set(i, v), del: async (i) => m.delete(i), keys: async () => [...m.keys()] };
+const env = { SENHA_ADMIN: "senha-de-teste-123", CHAVE_PRIVADA: readFileSync(".chave-privada.json", "utf8"), LINK_INSTALADOR: "https://exemplo.test/j.msi" };
+const post = (f, corpo, extra = []) => f(new Request("http://x/api", { method: "POST", body: JSON.stringify(corpo) }), loja, env, ...extra).then(async (r) => [r.status, await r.json()]);
+const ver = (id) => pedido(new Request("http://x/api/pedido?id=" + id), loja, env).then((r) => r.json());
+const [s1, novo] = await post(pedido, { nome: "Teste", email: "Teste@Exemplo.com" });
+console.log("criar", s1, "| e-mail ruim", (await post(pedido, { nome: "a", email: "x" }))[0]);
+console.log("antes de liberar", JSON.stringify(await ver(novo.id)));
+console.log("senha errada", (await post(admin, { senha: "errada", acao: "liberar", id: novo.id }, [0]))[0], "| continua preso", !(await ver(novo.id)).liberado);
+console.log("liberar", (await post(admin, { senha: env.SENHA_ADMIN, acao: "liberar", id: novo.id }))[0]);
+const depois = await ver(novo.id);
+console.log("depois", depois.liberado, depois.link);
+writeFileSync(process.argv[2], depois.chave);

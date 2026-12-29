@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fundo: #020810;
+    --texto: #fff;
+    --suave: rgba(255, 255, 255, .58);
+    --fraco: rgba(255, 255, 255, .30);
+    --linha: rgba(255, 255, 255, .20);
+  }
+  html, body {
+    margin: 0; height: 100%; background: var(--fundo); color: var(--texto);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+
+  .topo {
+    position: fixed; top: 28px; left: 32px; right: 32px; display: flex; justify-content: space-between;
+    align-items: center; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--suave);
+    pointer-events: none;
+  }
+  .marca { color: var(--texto); font-weight: 600; }
+  .estado { display: flex; align-items: center; gap: 10px; }
+  .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--texto); opacity: .35; transition: opacity .3s, box-shadow .3s; }
+  body[data-estado="ouvindo"] .ponto { opacity: 1; box-shadow: 0 0 14px #ffaa3c; }
+  body[data-estado="falando"] .ponto { opacity: 1; box-shadow: 0 0 14px #5ac8ff; }
+  body[data-estado="pensando"] .ponto,
+  body[data-estado="transcrevendo"] .ponto,
+  body[data-estado="aquecendo"] .ponto { animation: pisca 1s ease-in-out infinite; }
+
+  .legenda {
+    position: fixed; left: 50%; bottom: 10vh; transform: translateX(-50%);
+    width: min(980px, calc(100vw - 32px)); text-align: center; pointer-events: none;
+  }
+  .ferramentas { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 30px; margin-bottom: 18px; }
+  .chip {
+    font-size: 12px; letter-spacing: .08em; padding: 6px 12px; border: 1px solid var(--linha); border-radius: 999px;
+    background: rgba(255, 255, 255, .04); display: flex; gap: 8px; align-items: center; animation: entra .35s ease both;
+  }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--texto); animation: pisca 1s ease-in-out infinite; }
+  .chip.feito { color: var(--suave); }
+  .chip.feito i { animation: none; opacity: .4; }
+  .voce { font-size: 17px; color: var(--suave); min-height: 24px; margin-bottom: 14px; font-weight: 400; }
+  .resposta {
+    font-size: clamp(21px, 2.5vw, 31px); line-height: 1.38; font-weight: 500; min-height: 44px; text-wrap: balance;
+  }
+  .tempo { margin-top: 14px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--fraco); min-height: 14px; }
+  .aviso { margin-top: 10px; font-size: 14px; color: var(--suave); min-height: 18px; }
+
+  .dica {
+    position: fixed; bottom: 22px; left: 16px; right: 16px; text-align: center; font-size: 11px;
+    letter-spacing: .24em; text-transform: uppercase; color: var(--fraco); pointer-events: none;
+  }
+  .dica b { color: var(--suave); font-weight: 500; }
+  /* Tela limpa: só a esfera. H mostra os detalhes (pra testar). */
+  .topo, .ferramentas, .voce, .resposta, .tempo { display: none; }
+  body.detalhes .topo, body.detalhes .ferramentas { display: flex; }
+  body.detalhes .voce, body.detalhes .resposta, body.detalhes .tempo { display: block; }
+  .dica { transition: opacity 1.2s; }
+  body.usado .dica { opacity: 0; }
+  body.detalhes .dica { opacity: 1; }
+
+  #caixa { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); display: none; }
+  #caixa input {
+    width: 100%; box-sizing: border-box; background: rgba(255, 255, 255, .06); border: 1px solid var(--linha);
+    border-radius: 12px; color: var(--texto); font: inherit; font-size: 16px; padding: 14px 16px; outline: none;
+  }
+  body.digitando #caixa { display: block; }
+
+  /* Engrenagem: aparece só quando o mouse mexe (não atrapalha a gravação). */
+  .engrenagem {
+    position: fixed; top: 14px; right: 14px; z-index: 5; width: 40px; height: 40px; border: 0; border-radius: 999px;
+    background: transparent; color: rgba(255, 255, 255, .5); cursor: pointer; display: grid; place-items: center;
+    opacity: 0; transition: opacity .4s, background .2s, color .2s, transform .4s;
+  }
+  body.mouse .engrenagem, .engrenagem:focus-visible { opacity: 1; }
+  .engrenagem:hover { color: #fff; background: rgba(255, 255, 255, .08); transform: rotate(30deg); }
+
+  .config {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .config[hidden] { display: none; }
+  .config-caixa {
+    width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; box-sizing: border-box;
+    background: #0b0b0b; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; padding: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6); user-select: none;
+    scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .15) transparent;
+  }
+  .config-caixa::-webkit-scrollbar { width: 8px; height: 0; }
+  .config-caixa::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .15); border-radius: 8px; }
+  .config-caixa::-webkit-scrollbar-track { background: transparent; }
+  .config-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .config-titulo { font-size: 13px; letter-spacing: .28em; text-transform: uppercase; font-weight: 600; }
+  .config-fechar {
+    width: 32px; height: 32px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .06);
+    color: var(--suave); font-size: 18px; cursor: pointer; line-height: 1;
+  }
+  .config-fechar:hover { color: #fff; background: rgba(255, 255, 255, .12); }
+  .config-secao {
+    display: flex; justify-content: space-between; margin: 18px 0 10px; font-size: 11px; letter-spacing: .22em;
+    text-transform: uppercase; color: var(--suave);
+  }
+  .config-secao:first-of-type { margin-top: 0; }
+  .grupo-voz { font-size: 11px; color: var(--fraco); margin: 12px 0 6px; letter-spacing: .08em; text-transform: uppercase; }
+  .voz {
+    display: grid; grid-template-columns: 16px 1fr auto; gap: 12px; align-items: center; width: 100%; box-sizing: border-box;
+    padding: 11px 12px; margin-bottom: 6px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px;
+    background: rgba(255, 255, 255, .02); color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .voz:hover { background: rgba(255, 255, 255, .05); }
+  .voz.ativa { border-color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .06); }
+  .voz .marca-voz { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .45); box-sizing: border-box; }
+  .voz.ativa .marca-voz { background: #fff; border-color: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, .6); }
+  .voz-nome { font-size: 15px; font-weight: 500; }
+  .voz-desc { font-size: 12px; color: var(--suave); margin-top: 2px; }
+  .ouvir {
+    font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2);
+    background: transparent; color: var(--texto); cursor: pointer;
+  }
+  .ouvir:hover { background: rgba(255, 255, 255, .1); }
+  .velocidade { width: 100%; accent-color: #fff; }
+  .config-nota { margin-top: 14px; font-size: 12px; color: var(--fraco); }
+
+  @keyframes pisca { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 600px) {
+    .topo { left: 16px; right: 16px; top: 18px; letter-spacing: .22em; }
+    .topo .atalhos { display: none; }
+  }
+  /* Selo grande de estado: deixa claro quando o Senhor fala e quando o Jarvis pensa */
+  .selo {
+    position: fixed; top: 72px; left: 50%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 14px;
+    padding: 12px 26px; border-radius: 999px; border: 1px solid var(--linha); background: rgba(22, 14, 8, .72);
+    font-size: 15px; letter-spacing: .3em; text-transform: uppercase; color: var(--texto);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s, border-color .25s, box-shadow .25s;
+  }
+  body[data-estado="ouvindo"] .selo, body[data-estado="transcrevendo"] .selo,
+  body[data-estado="pensando"] .selo, body[data-estado="falando"] .selo { opacity: 1; transform: translate(-50%, 0); }
+  .selo .barras { display: none; gap: 4px; align-items: center; height: 22px; }
+  .selo .barras i { width: 4px; height: 8px; border-radius: 2px; background: #ff5a7a; animation: onda .8s ease-in-out infinite; }
+  .selo .barras i:nth-child(2) { animation-delay: .1s; } .selo .barras i:nth-child(3) { animation-delay: .2s; }
+  .selo .barras i:nth-child(4) { animation-delay: .3s; } .selo .barras i:nth-child(5) { animation-delay: .4s; }
+  .selo .giro { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(90, 200, 255, .25);
+    border-top-color: #5ac8ff; animation: gira .9s linear infinite; }
+  .selo .pontinhos { display: none; }
+  .selo .pontinhos::after { content: ""; animation: pontos 1.2s steps(4, end) infinite; }
+  /* Visual do filme: painel holográfico fino, ciano e âmbar, fonte técnica, colchetes nos cantos */
+  .selo {
+    border-radius: 0; border: 1px solid rgba(90, 200, 255, .55); background: rgba(6, 22, 34, .55);
+    font-family: Consolas, "Courier New", monospace; font-size: 14px; letter-spacing: .38em; color: #d4f0ff;
+    text-shadow: 0 0 8px rgba(90, 200, 255, .9); backdrop-filter: blur(3px);
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  }
+  .selo .barras i { background: #ffaa3c; box-shadow: 0 0 8px #ffaa3c; }
+  /* VOCÊ falando: painel âmbar com barras e moldura âmbar pulsando na tela */
+  body[data-estado="ouvindo"] .selo { border-color: #ffaa3c; background: rgba(36, 22, 4, .55); color: #ffe8c8; text-shadow: 0 0 8px #ffaa3c; box-shadow: 0 0 28px rgba(255,170,60, .55); }
+  body[data-estado="ouvindo"] .selo .barras { display: flex; }
+  body[data-estado="ouvindo"]::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    box-shadow: inset 0 0 90px 12px rgba(255,170,60, .4); animation: moldura 1.1s ease-in-out infinite;
+  }
+  /* JARVIS pensando: selo azul com roda girando e três pontinhos */
+  body[data-estado="pensando"] .selo, body[data-estado="transcrevendo"] .selo { border-color: #5ac8ff; box-shadow: 0 0 28px rgba(90, 200, 255, .45); }
+  body[data-estado="pensando"] .selo .giro, body[data-estado="transcrevendo"] .selo .giro { display: block; }
+  body[data-estado="pensando"] .selo .pontinhos, body[data-estado="transcrevendo"] .selo .pontinhos { display: inline; }
+  body[data-estado="falando"] .selo { border-color: #5ac8ff; }
+  @keyframes onda { 0%, 100% { height: 6px; } 50% { height: 22px; } }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @keyframes pontos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  @keyframes moldura { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  html.combate:not(:has(body[data-estado="ouvindo"])) { filter: url(#vermelho); }  /* ouvindo fica âmbar */
+</style>
+</head>
+<body data-estado="iniciando">
+<canvas id="esfera" aria-label="Esfera do JARVIS. Segure a barra de espaço para falar."></canvas>
+
+<div class="topo">
+  <span class="marca">Jarvis</span>
+  <span class="estado"><span class="ponto"></span><span id="estadoTexto">iniciando</span></span>
+</div>
+<div class="selo" id="selo"><span class="barras"><i></i><i></i><i></i><i></i><i></i></span><span class="giro"></span><span id="seloTexto">falando</span><span class="pontinhos"></span></div>
+
+<button id="engrenagem" class="engrenagem" aria-label="Configurações" title="Configurações">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+</button>
+
+<div id="config" class="config" hidden>
+  <div class="config-caixa" role="dialog" aria-modal="true" aria-label="Configurações">
+    <div class="config-topo">
+      <span class="config-titulo">Configurações</span>
+      <button id="fecharConfig" class="config-fechar" aria-label="Fechar">×</button>
+    </div>
+    <div class="config-secao"><span>Voz do Jarvis</span></div>
+    <div id="listaVozes"></div>
+    <div class="config-secao"><span>Velocidade da fala</span><span id="velValor"></span></div>
+    <input id="velocidade" class="velocidade" type="range" min="0.8" max="1.2" step="0.05" aria-label="Velocidade da fala">
+    <div class="config-nota">Toque numa voz pra ouvir e escolher. Vale a partir da próxima resposta.</div>
+  </div>
+</div>
+
+<div id="caixa"><input id="entrada" type="text" placeholder="Digite e aperte Enter" autocomplete="off"></div>
+
+<div class="legenda">
+  <div class="ferramentas" id="ferramentas"></div>
+  <div class="voce" id="voce"></div>
+  <div class="resposta" id="resposta"></div>
+  <div class="tempo" id="tempo"></div>
+  <div class="aviso" id="aviso"></div>
+</div>
+
+<div class="dica" id="dica">Segure <b>espaço</b> pra falar · <b>T</b> digitar · <b>N</b> nova conversa · <b>H</b> detalhes</div>
+
+<script>
+(() => {
+  const NOMES = {
+    iniciando: "iniciando", aquecendo: "conectando", parado: "pronto", ouvindo: "ouvindo",
+    transcrevendo: "entendendo", pensando: "trabalhando", falando: "falando",
+  };
+  const el = (id) => document.getElementById(id);
+  const corpo = document.body;
+  let estado = "iniciando";
+  // modo sempre ouvindo (tecla End): tudo que você fala vira pedido, sem precisar dizer "Jarvis"
+  let sempreOuvindo = false;  // sempre começa desligado, pra ruído e conversa alheia não virarem pedido
+
+  function mudarEstado(novo) {
+    if (estado === "falando" && novo === "parado" && typeof abrirConversa === "function") abrirConversa();
+    if (novo === "parado" && sempreOuvindo) novo = "ouvindo";  // End ligado: segue ouvindo, com as ondas
+    estado = novo;
+    corpo.dataset.estado = novo;
+    el("estadoTexto").textContent = NOMES[novo] || novo;
+    const SELO = { ouvindo: "Ouvindo você", transcrevendo: "Entendendo", pensando: "Pensando", falando: "Jarvis falando" };
+    el("seloTexto").textContent = SELO[novo] || "";
+  }
+
+  // ---------------------------------------------------------- esfera
+  const tela = el("esfera");
+  const ctx = tela.getContext("2d");
+  let W = 0, H = 0;
+  function medir() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    tela.width = W * dpr; tela.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener("resize", medir);
+  medir();
+
+  const N = 2400;
+  const pontos = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const th = i * 2.399963229728653;
+    pontos.push([Math.cos(th) * r, y, Math.sin(th) * r, Math.random() * Math.PI * 2]);
+  }
+
+  let audioCtx = null, analisadorMic = null, analisadorSaida = null;
+  const amostras = new Uint8Array(1024);
+  function volume(analisador) {
+    if (!analisador) return 0;
+    analisador.getByteTimeDomainData(amostras);
+    let soma = 0;
+    for (let i = 0; i < amostras.length; i++) { const x = (amostras[i] - 128) / 128; soma += x * x; }
+    return Math.min(1, Math.sqrt(soma / amostras.length) * 4.5);
+  }
+
+  let nivel = 0, rot = 0, veloc = 0.002;
+  const t0 = performance.now();
+  const trabalhando = () => ["pensando", "transcrevendo", "aquecendo", "iniciando"].includes(estado);
+
+  // ---------------------------------------------------------- HUD estilo JARVIS (Homem de Ferro)
+  const CIAN = "90,200,255", LARANJA = "255,150,40";
+  const cor = (c, a) => `rgba(${c},${a})`;
+  function arco(cx, cy, r, a0, a1, c, a, larg) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1);
+    ctx.strokeStyle = cor(c, a); ctx.lineWidth = larg; ctx.stroke();
+  }
+  function canto(x, y, dx, dy, s, c) {
+    ctx.beginPath(); ctx.moveTo(x, y + dy * s); ctx.lineTo(x, y); ctx.lineTo(x + dx * s, y);
+    ctx.strokeStyle = cor(c, .8); ctx.lineWidth = 2; ctx.stroke();
+  }
+  function desenharHUD(t, nv, rt) {
+    const cx = W / 2, cy = H * 0.46;
+    const R = Math.min(W, H) * 0.2;
+    const c = estado === "ouvindo" ? "255,170,60" : CIAN;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    const g = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 3);
+    g.addColorStop(0, cor(c, .16 + nv * .25)); g.addColorStop(1, cor(c, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = cor(CIAN, .05); ctx.lineWidth = 1;
+    for (let x = (t * 6) % 48; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    const sy = (t * 90) % H;
+    ctx.fillStyle = cor(CIAN, .05); ctx.fillRect(0, sy, W, 3);
+    const m = 24, s = 46;
+    canto(m, m, 1, 1, s, CIAN); canto(W - m, m, -1, 1, s, CIAN);
+    canto(m, H - m, 1, -1, s, CIAN); canto(W - m, H - m, -1, -1, s, CIAN);
+
+    ctx.translate(cx, cy);
+    ctx.save(); ctx.rotate(rt * 0.6);
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * Math.PI * 2, l = i % 10 === 0 ? 16 : 7;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.75, Math.sin(a) * R * 1.75);
+      ctx.lineTo(Math.cos(a) * (R * 1.75 - l), Math.sin(a) * (R * 1.75 - l));
+      ctx.strokeStyle = cor(c, i % 10 === 0 ? .9 : .35); ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save(); ctx.rotate(-rt * 1.3);
+    ctx.setLineDash([R * .5, R * .12]);
+    arco(0, 0, R * 1.55, 0, Math.PI * 2, c, .55, 3);
+    ctx.setLineDash([]);
+    ctx.restore();
+    ctx.save(); ctx.rotate(rt * 2 + t * (trabalhando() ? 1.2 : .25));
+    arco(0, 0, R * 1.4, 0, Math.PI * .55, c, .95, 5);
+    arco(0, 0, R * 1.4, Math.PI, Math.PI * 1.55, c, .95, 5);
+    ctx.restore();
+    arco(0, 0, R * 1.9, 0, Math.PI * 2, c, .18, 1);
+    ctx.beginPath();
+    for (let i = 0; i <= 180; i++) {
+      const a = i / 180 * Math.PI * 2;
+      const rr = R * 1.18 + (6 + nv * 38) * Math.sin(a * 12 + t * 5) * Math.sin(a * 3 - t * 2);
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.strokeStyle = cor(c, .9); ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.rotate(-rt * .8);
+    for (let i = 0; i < 10; i++) {
+      ctx.save(); ctx.rotate(i / 10 * Math.PI * 2);
+      ctx.fillStyle = cor(c, .35 + nv * .4);
+      ctx.fillRect(R * .55, -R * .07, R * .38, R * .14);
+      ctx.restore();
+    }
+    ctx.restore();
+    arco(0, 0, R * .95, 0, Math.PI * 2, c, .8, 2);
+    arco(0, 0, R * .5, 0, Math.PI * 2, c, .9, 3);
+    const n = ctx.createRadialGradient(0, 0, 0, 0, 0, R * .5);
+    n.addColorStop(0, "rgba(255,255,255,.95)"); n.addColorStop(.35, cor(c, .8 + nv * .2)); n.addColorStop(1, cor(c, 0));
+    ctx.fillStyle = n; ctx.beginPath(); ctx.arc(0, 0, R * (.5 + nv * .12), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = "12px Consolas, 'Courier New', monospace"; ctx.fillStyle = cor(CIAN, .85);
+    const d = new Date(), hh = d.toLocaleTimeString("pt-BR");
+    const px = m + 14, py = H * 0.3;
+    ctx.fillText("J.A.R.V.I.S.", px, py);
+    ctx.font = "26px Consolas, monospace"; ctx.fillText(hh, px, py + 34);
+    ctx.font = "11px Consolas, monospace"; ctx.fillStyle = cor(CIAN, .6);
+    ctx.fillText(d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }).toUpperCase(), px, py + 54);
+    ctx.fillText("ESTADO: " + String(NOMES[estado] || estado).toUpperCase(), px, py + 78);
+    ctx.fillText("SISTEMAS ........ ONLINE", px, py + 96);
+    ctx.fillText("ENERGIA ......... 100%", px, py + 112);
+    const bx = W - m - 150, by = H * 0.3;
+    for (let i = 0; i < 8; i++) {
+      const v = .25 + .75 * Math.abs(Math.sin(t * (.6 + i * .23) + i)) * (.5 + nv);
+      ctx.fillStyle = cor(CIAN, .15); ctx.fillRect(bx, by + i * 18, 130, 8);
+      ctx.fillStyle = cor(i % 3 === 2 ? LARANJA : CIAN, .85); ctx.fillRect(bx, by + i * 18, 130 * Math.min(1, v), 8);
+    }
+    ctx.restore();
+  }
+
+  // Versão fiel ao filme: anéis finos concêntricos e o nome no centro.
+  function desenharFilme(t, nv, rt) {
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3;
+    const C = estado === "ouvindo" ? "255,170,60" : "90,200,255";
+    const P = Math.PI * 2;
+    const fio = (r, a0, a1, a, l) => arco(0, 0, r, a0, a1, C, a, l);
+    ctx.save();
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.2);
+    g.addColorStop(0, cor(C, .12 + nv * .15)); g.addColorStop(1, cor(C, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.translate(cx, cy);
+    ctx.shadowColor = cor(C, .9); ctx.shadowBlur = 10;
+
+    fio(R * 1.25, 0, P, .5, 1);
+    ctx.save(); ctx.rotate(rt * .5);
+    for (let i = 0; i < 180; i++) {
+      const a = i / 180 * P, l = i % 5 === 0 ? 10 : 4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.25, Math.sin(a) * R * 1.25);
+      ctx.lineTo(Math.cos(a) * (R * 1.25 - l), Math.sin(a) * (R * 1.25 - l));
+      ctx.strokeStyle = cor(C, i % 5 === 0 ? .8 : .3); ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save(); ctx.rotate(-rt * 1.1);
+    for (let i = 0; i < 4; i++) fio(R * 1.12, i * P / 4 + .2, i * P / 4 + 1.2, .9, 6);
+    ctx.restore();
+
+    ctx.save(); ctx.rotate(rt * 1.6);
+    ctx.setLineDash([3, 9]); fio(R * 1.0, 0, P, .7, 2); ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.save(); ctx.rotate(-rt * .7);
+    ctx.font = "11px Consolas, monospace"; ctx.fillStyle = cor(C, .75); ctx.textAlign = "center";
+    const txt = "J.A.R.V.I.S.  //  JUST A RATHER VERY INTELLIGENT SYSTEM  //  ";
+    for (let i = 0; i < txt.length; i++) {
+      ctx.save(); ctx.rotate(i / txt.length * P);
+      ctx.fillText(txt[i], 0, -R * .9); ctx.restore();
+    }
+    ctx.restore();
+    fio(R * .82, 0, P, .5, 1);
+
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const a = i / 200 * P;
+      const r = R * .7 + (2 + nv * 22) * Math.sin(a * 9 + t * 4) * Math.sin(a * 2 - t * 1.5);
+      i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.strokeStyle = cor(C, .95); ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.save(); ctx.rotate(rt * 2.2);
+    fio(R * .6, 0, 1.1, .9, 3); fio(R * .6, Math.PI, Math.PI + 1.1, .9, 3);
+    ctx.restore();
+
+    ctx.shadowBlur = 18 + nv * 20;
+    ctx.fillStyle = cor("200,240,255", .95);
+    ctx.font = `300 ${Math.round(R * .17)}px "Segoe UI Light", "Segoe UI", sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = Math.round(R * .03) + "px";
+    ctx.fillText("J.A.R.V.I.S.", 0, 0);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    ctx.restore();
+  }
+
+  function quadro(agora) {
+    const t = (agora - t0) / 1000;
+    let alvo;
+    if (estado === "ouvindo") alvo = volume(analisadorMic);
+    else if (estado === "falando") alvo = volume(analisadorSaida);
+    else if (trabalhando()) alvo = 0.16 + 0.1 * Math.sin(t * 3.4);
+    else alvo = 0.04 + 0.03 * Math.sin(t * 1.2);
+    nivel += (alvo - nivel) * 0.2;
+
+    const vAlvo = trabalhando() ? 0.014 : estado === "falando" ? 0.006 : 0.0024;
+    veloc += (vAlvo - veloc) * 0.04;
+    rot += veloc;
+
+    ctx.clearRect(0, 0, W, H);
+    desenharFilme(t, nivel, rot);
+    requestAnimationFrame(quadro);
+    return;
+    const cx = W / 2, cy = H * 0.42;
+    const R = Math.min(W, H) * 0.2 * (1 + nivel * 0.3);
+
+    const brilho = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 2.1);
+    brilho.addColorStop(0, `rgba(255,255,255,${0.09 + nivel * 0.22})`);
+    brilho.addColorStop(0.4, `rgba(255,255,255,${0.025 + nivel * 0.05})`);
+    brilho.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = brilho;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#fff";
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    const inc = 0.42, ci = Math.cos(inc), si = Math.sin(inc);
+    const forca = estado === "falando" || estado === "ouvindo" ? 0.6 : 0.35;
+    for (let i = 0; i < N; i++) {
+      const p = pontos[i];
+      const onda = 1 + nivel * forca * Math.sin(p[3] + t * 6 + p[1] * 5);
+      const x = p[0] * onda, y = p[1] * onda, z = p[2] * onda;
+      const x1 = x * cr + z * sr, z1 = -x * sr + z * cr;
+      const y1 = y * ci - z1 * si, z2 = y * si + z1 * ci;
+      const prof = (z2 + 1.3) / 2.6;
+      const esc = 1.4 / (1.9 - z2 * 0.5);
+      const tam = (0.55 + 1.35 * prof) * (1 + nivel * 0.35);
+      ctx.globalAlpha = Math.max(0.04, Math.min(1, 0.06 + 0.9 * prof * prof));
+      ctx.fillRect(cx + x1 * R * esc - tam / 2, cy + y1 * R * esc - tam / 2, tam, tam);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+
+  // ---------------------------------------------------------- áudio
+  // A voz toca pelo Web Audio (baixa inteira e decodifica). O <audio> do WebKit,
+  // usado pelo app de Mac e pelo Safari, não toca áudio que chega aos pedaços.
+  let falaAtual = null;
+
+  function diag(evento, detalhe) {
+    fetch("/api/diag", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ evento, detalhe: String(detalhe || "") }),
+    }).catch(() => {});
+  }
+
+  async function prepararAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") {
+      // resume() pode ficar pendente se o navegador ainda não deixou tocar som
+      await Promise.race([audioCtx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 600))]);
+    }
+    if (!analisadorSaida) {
+      analisadorSaida = audioCtx.createAnalyser();
+      analisadorSaida.fftSize = 1024;
+      analisadorSaida.connect(audioCtx.destination);
+    }
+  }
+  // Qualquer toque ou tecla destrava o som do navegador.
+  addEventListener("pointerdown", () => { prepararAudio(); }, { capture: true });
+  addEventListener("keydown", () => { prepararAudio(); }, { capture: true });
+
+  function decodificar(dados) {
+    return new Promise((ok, falha) => {
+      const r = audioCtx.decodeAudioData(dados, ok, falha);
+      if (r && r.then) r.then(ok, falha);
+    });
+  }
+
+  // Fila de falas: o aviso rápido ("Um instante, Senhor.") e depois a resposta.
+  let fila = [], tocando = false, turnoAberto = false;
+  let geracaoFala = 0, fimGravacao = 0;
+
+  function pararFala() {
+    geracaoFala++;
+    fila = [];
+    tocando = false;
+    if (falaAtual) {
+      const f = falaAtual;
+      falaAtual = null;
+      try { f.onended = null; f.stop(); } catch (e) {}
+    }
+  }
+
+  async function baixar(url) {
+    await prepararAudio();
+    const resposta = await fetch(url);
+    if (!resposta.ok) throw new Error("servidor da voz respondeu " + resposta.status);
+    return decodificar(await resposta.arrayBuffer());
+  }
+
+  function falar(url) {
+    if (!url) {
+      if (!tocando) mudarEstado(turnoAberto ? "pensando" : "parado");
+      return;
+    }
+    const pendente = baixar(url);  // já baixa enquanto a fala anterior toca
+    pendente.catch(() => {});
+    fila.push(pendente);
+    if (!tocando) proxima();
+  }
+
+  // ---------------------------------------------------------- voz robótica (tecla R liga e desliga)
+  let robotico = localStorage.getItem("jarvis-robotico") === "sim";
+  let entradaRobo = null;
+
+  function filtroRobo() {
+    if (entradaRobo) return entradaRobo;
+    entradaRobo = audioCtx.createGain();
+    // modulação em anel: o timbre metálico
+    const anel = audioCtx.createGain(); anel.gain.value = 0.65;
+    const osc = audioCtx.createOscillator(); osc.frequency.value = 55;
+    const forca = audioCtx.createGain(); forca.gain.value = 0.35;
+    osc.connect(forca); forca.connect(anel.gain); osc.start();
+    // eco curtíssimo com retorno: o som "de dentro do capacete"
+    const eco = audioCtx.createDelay(0.05); eco.delayTime.value = 0.008;
+    const volta = audioCtx.createGain(); volta.gain.value = 0.45;
+    const mistura = audioCtx.createGain(); mistura.gain.value = 0.85;
+    entradaRobo.connect(anel);
+    anel.connect(mistura);
+    anel.connect(eco); eco.connect(volta); volta.connect(eco); eco.connect(mistura);
+    mistura.connect(analisadorSaida);
+    return entradaRobo;
+  }
+
+  function alternarRobo() {
+    robotico = !robotico;
+    localStorage.setItem("jarvis-robotico", robotico ? "sim" : "nao");
+    avisar(robotico ? "Voz robótica ligada. R desliga." : "Voz normal. R liga o efeito.");
+  }
+
+  async function proxima() {
+    const pendente = fila.shift();
+    if (!pendente) {
+      tocando = false;
+      mudarEstado(turnoAberto ? "pensando" : "parado");
+      return;
+    }
+    tocando = true;
+    const geracao = geracaoFala;
+    try {
+      const buffer = await pendente;
+      if (geracao !== geracaoFala) return;  // cancelada (você começou a falar)
+      if (audioCtx.state !== "running") {
+        throw new Error("som bloqueado pelo navegador (estado " + audioCtx.state + ")");
+      }
+      const fonte = audioCtx.createBufferSource();
+      fonte.buffer = buffer;
+      fonte.connect(robotico ? filtroRobo() : analisadorSaida);
+      fonte.onended = () => {
+        if (falaAtual === fonte) {
+          falaAtual = null;
+          proxima();
+        }
+      };
+      falaAtual = fonte;
+      mudarEstado("falando");
+      fonte.start();
+      diag("voz_tocou", buffer.duration.toFixed(1) + " s");
+    } catch (erro) {
+      if (geracao !== geracaoFala) return;
+      diag("voz_falhou", erro && erro.message ? erro.message : erro);
+      avisar("Não consegui tocar a voz. Clique na janela e tente de novo.");
+      proxima();
+    }
+  }
+
+  let micStream = null, gravador = null, pedacos = [], gravando = false, inicioGravacao = 0;
+  let picoGravacao = 0, medidor = null;
+  let querGravar = false, limiteGravacao = null;
+  const MAX_GRAVACAO = 30000;  // 30 s: depois disso para sozinho
+
+  // Espaço a qualquer momento: se ele estiver falando, cala; se estiver trabalhando, cancela o pedido.
+  function interromper() {
+    const ocupado = ["transcrevendo", "pensando"].includes(estado) || turnoAberto;
+    pararFala();
+    turnoAberto = false;
+    return ocupado ? fetch("/api/interromper", { method: "POST" }).catch(() => {}) : Promise.resolve();
+  }
+
+  // usa o microfone do SteelSeries se ele existir, mesmo que o padrão mude (sem ele, fica o padrão)
+  async function preferirSteelSeries() {
+    try {
+      const mic = (await navigator.mediaDevices.enumerateDevices()).find((d) =>
+        d.kind === "audioinput" && /steelseries/i.test(d.label) && !["default", "communications"].includes(d.deviceId));
+      const atual = micStream.getAudioTracks()[0];
+      if (!mic || atual.getSettings().deviceId === mic.deviceId) return;
+      const novo = await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: { exact: mic.deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      atual.stop();
+      micStream = novo;
+    } catch (e) { diag("mic_steelseries", e && e.message ? e.message : e); }
+  }
+
+  async function abrirMic() {
+    await prepararAudio();
+    if (micStream) return;
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+    await preferirSteelSeries();
+    analisadorMic = audioCtx.createAnalyser();
+    analisadorMic.fftSize = 1024;
+    audioCtx.createMediaStreamSource(micStream).connect(analisadorMic);
+  }
+
+  async function comecarGravacao() {
+    if (gravando || querGravar) return;
+    if (["aquecendo", "iniciando"].includes(estado)) { avisar("Um momento, Senhor. Ainda estou ligando."); return; }
+    interromper();
+    querGravar = true;
+    corpo.classList.add("usado");
+    try {
+      await prepararAudio();
+      await abrirMic();
+    } catch (erro) {
+      querGravar = false;
+      avisar("Sem acesso ao microfone. Libere no navegador ou aperte T pra digitar.");
+      return;
+    }
+    if (!querGravar) return;  // soltou o espaço antes do microfone abrir
+    juntando = ""; clearTimeout(juntarTimer);  // o que for gravado agora substitui o que estava juntando
+    pararFala();
+    pedacos = [];
+    picoGravacao = 0;
+    clearInterval(medidor);
+    let ultimaVoz = 0;
+    medidor = setInterval(() => {
+      const v = volume(analisadorMic);
+      picoGravacao = Math.max(picoGravacao, v);
+      if (!window.CELULAR) return;  // no iPhone a gravação para sozinha no silêncio
+      const agora = performance.now();
+      // "silêncio" é relativo ao volume da sua voz nesta gravação: com ruído no ambiente, um limite fixo nunca disparava
+      const limiar = Math.max(0.05, picoGravacao * 0.35);
+      if (picoGravacao >= 0.1 && v > limiar) ultimaVoz = agora;
+      else if (ultimaVoz ? agora - ultimaVoz > 1400 : agora - inicioGravacao > 7000) {
+        diag("parou_sozinho", ((agora - inicioGravacao) / 1000).toFixed(1) + " s, pico " + picoGravacao.toFixed(2) + ", ruido " + v.toFixed(3));
+        pararGravacao();
+      }
+    }, 50);
+    const tipos = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
+    const tipo = tipos.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+    gravador = new MediaRecorder(micStream, tipo ? { mimeType: tipo } : undefined);
+    gravador.ondataavailable = (e) => { if (e.data && e.data.size) pedacos.push(e.data); };
+    gravador.onstop = enviarGravacao;
+    gravador.start();
+    gravando = true;
+    inicioGravacao = performance.now();
+    clearTimeout(limiteGravacao);
+    limiteGravacao = setTimeout(pararGravacao, MAX_GRAVACAO);
+    mudarEstado("ouvindo");
+  }
+
+  function pararGravacao() {
+    querGravar = false;
+    clearTimeout(limiteGravacao);
+    if (!gravando) return;
+    gravando = false;
+    fimGravacao = Date.now();
+    clearInterval(medidor);
+    gravador.stop();
+  }
+
+  async function enviarGravacao() {
+    const curta = performance.now() - inicioGravacao < 350;
+    if (window.CELULAR && micStream) {  // o iPhone "mata" o microfone guardado: abre um novo a cada fala
+      micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+    }
+    const blob = new Blob(pedacos, { type: (gravador && gravador.mimeType) || "audio/webm" });
+    if (curta || blob.size < 2000) { mudarEstado("parado"); return; }
+    // no iPhone, medidor em zero absoluto é falha do medidor, não silêncio: manda o áudio assim mesmo
+    if (picoGravacao < 0.06 && !(window.CELULAR && picoGravacao === 0)) {  // só silêncio: o whisper inventa frase ("Legenda por...")
+      avisar("Não ouvi nada. Segure o espaço e fale mais perto do microfone.");
+      diag("silencio", "pico " + picoGravacao.toFixed(3));
+      mudarEstado("parado");
+      return;
+    }
+    diag("gravacao", "pico " + picoGravacao.toFixed(3));  // pra calibrar o limite de silêncio
+    novoTurno();
+    mudarEstado("transcrevendo");
+    try {
+      const r = await fetch("/api/audio", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      if (r.status === 409) ocupadoNoServidor();
+    } catch (erro) {
+      avisar("Não consegui falar com o servidor.");
+      mudarEstado("parado");
+    }
+  }
+
+  async function enviarTexto(texto) {
+    if (!texto.trim()) return;
+    await interromper();
+    corpo.classList.add("usado");
+    await prepararAudio();
+    novoTurno();
+    el("voce").textContent = "“" + texto + "”";
+    mudarEstado("pensando");
+    const r = await fetch("/api/texto", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }),
+    });
+    if (r.status === 409) ocupadoNoServidor();
+  }
+
+  function ocupadoNoServidor() {
+    avisar("Um momento, Senhor. Ainda estou no pedido anterior.");
+    mudarEstado("pensando");  // o servidor avisa quando terminar
+  }
+
+  // Se ficar "trabalhando" sem notícia do servidor por 90 s, destrava a tela.
+  let ultimoEvento = performance.now();
+  setInterval(() => {
+    if (["transcrevendo", "pensando"].includes(estado) && !tocando && performance.now() - ultimoEvento > 90000) {
+      mudarEstado("parado");
+      avisar("Perdi o fio, Senhor. Pode repetir?");
+    }
+  }, 5000);
+
+  // ---------------------------------------------------------- tela
+  let rotulosTurno = new Set();
+  let avisoTimer = null;
+
+  function novoTurno() {
+    turnoAberto = true;
+    rotulosTurno = new Set();
+    el("ferramentas").innerHTML = "";
+    el("voce").textContent = "";
+    el("resposta").textContent = "";
+    el("tempo").textContent = "";
+    el("aviso").textContent = "";
+  }
+
+  function chip(rotulo) {
+    if (rotulosTurno.has(rotulo)) return;
+    rotulosTurno.add(rotulo);
+    const c = document.createElement("span");
+    c.className = "chip";
+    c.innerHTML = "<i></i>";
+    c.appendChild(document.createTextNode(rotulo));
+    el("ferramentas").appendChild(c);
+  }
+
+  function avisar(texto) {
+    el("aviso").textContent = texto;
+    clearTimeout(avisoTimer);
+    avisoTimer = setTimeout(() => { el("aviso").textContent = ""; }, 6000);
+  }
+
+  function conectar() {
+    const fonte = new EventSource("/api/eventos");
+    fonte.onmessage = (ev) => {
+      ultimoEvento = performance.now();
+      const e = JSON.parse(ev.data);
+      if (e.tipo === "estado") {
+        if (tocando && e.estado !== "aquecendo") return;  // deixa a fala terminar
+        if (e.estado === "parado" && estado === "ouvindo") return;
+        if (estado === "ouvindo" && (gravando || !sempreOuvindo) && e.estado !== "aquecendo") return;
+        mudarEstado(e.estado);
+      } else if (e.tipo === "voce") {
+        turnoAberto = true;
+        el("voce").textContent = "“" + e.texto + "”";
+      } else if (e.tipo === "ferramenta") {
+        chip(e.rotulo);
+      } else if (e.tipo === "fala") {
+        if (!!e.celular === !!window.CELULAR) falar(e.audio);  // aviso rápido, o trabalho continua
+      } else if (e.tipo === "resposta") {
+        turnoAberto = false;
+        document.querySelectorAll(".chip").forEach((c) => c.classList.add("feito"));
+        el("resposta").textContent = e.texto;
+        el("tempo").textContent = "respondeu em " + String(e.segundos).replace(".", ",") + " s";
+        if (!!e.celular === !!window.CELULAR) falar(e.audio);
+        else mudarEstado("parado");
+      } else if (e.tipo === "combate") {
+        // modo combate: vermelho puro (o hue-rotate deixava a tela verde ou rosada)
+        if (!document.getElementById("vermelho"))
+          document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute"><filter id="vermelho" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".4 0 .9 0 0  .25 0 0 0 0  .2 0 0 0 0  0 0 0 1 0"/></filter></svg>');
+        document.documentElement.classList.toggle("combate", !!e.ativo);
+      } else if (e.tipo === "call") {
+        if (!window.CELULAR) modoCall(!!e.ativo);
+      } else if (e.tipo === "aviso") {
+        avisar(e.texto);
+      }
+    };
+    fonte.onerror = () => { mudarEstado("iniciando"); };
+  }
+  conectar();
+
+  // ---------------------------------------------------------- configurações (engrenagem)
+  const painel = el("config");
+  const configAberta = () => !painel.hidden;
+  let config = null;
+  let mouseTimer = null;
+
+  addEventListener("mousemove", () => {
+    corpo.classList.add("mouse");
+    clearTimeout(mouseTimer);
+    mouseTimer = setTimeout(() => corpo.classList.remove("mouse"), 2500);
+  });
+
+  function vel(v) { return Number(v).toFixed(2).replace(/0$/, "").replace(".", ",") + "×"; }
+
+  function desenharVozes() {
+    const lista = el("listaVozes");
+    lista.innerHTML = "";
+    ["masculina", "feminina"].forEach((genero) => {
+      const vozes = config.vozes.filter((v) => v.genero === genero);
+      if (!vozes.length) return;
+      const titulo = document.createElement("div");
+      titulo.className = "grupo-voz";
+      titulo.textContent = genero === "masculina" ? "Masculinas" : "Femininas";
+      lista.appendChild(titulo);
+      vozes.forEach((v) => {
+        const item = document.createElement("div");
+        item.className = "voz" + (v.id === config.voz ? " ativa" : "");
+        item.setAttribute("role", "radio");
+        item.setAttribute("aria-checked", v.id === config.voz ? "true" : "false");
+        item.tabIndex = 0;
+        item.innerHTML = '<span class="marca-voz"></span><span><div class="voz-nome"></div><div class="voz-desc"></div></span>';
+        item.querySelector(".voz-nome").textContent = v.nome;
+        item.querySelector(".voz-desc").textContent = v.descricao;
+        const ouvir = document.createElement("button");
+        ouvir.className = "ouvir";
+        ouvir.textContent = "Ouvir";
+        ouvir.addEventListener("click", (ev) => { ev.stopPropagation(); tocarAmostra(v.id); });
+        item.appendChild(ouvir);
+        item.addEventListener("click", () => escolherVoz(v.id));
+        item.addEventListener("keydown", (ev) => { if (ev.key === "Enter") escolherVoz(v.id); });
+        lista.appendChild(item);
+      });
+    });
+    el("velocidade").value = config.velocidade;
+    el("velValor").textContent = vel(config.velocidade);
+  }
+
+  async function salvarConfig(mudanca) {
+    const r = await fetch("/api/config", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mudanca),
+    });
+    config = await r.json();
+    desenharVozes();
+  }
+
+  function tocarAmostra(id) {
+    pararFala();
+    turnoAberto = false;
+    falar("/api/amostra/" + encodeURIComponent(id) + "?v=" + config.velocidade);
+  }
+
+  async function escolherVoz(id) {
+    await salvarConfig({ voz: id });
+    tocarAmostra(id);
+  }
+
+  async function abrirConfig() {
+    await prepararAudio();
+    const r = await fetch("/api/config");
+    config = await r.json();
+    desenharVozes();
+    painel.hidden = false;
+  }
+
+  function fecharConfig() { painel.hidden = true; }
+
+  el("engrenagem").addEventListener("click", abrirConfig);
+  el("fecharConfig").addEventListener("click", fecharConfig);
+  painel.addEventListener("click", (ev) => { if (ev.target === painel) fecharConfig(); });
+  el("velocidade").addEventListener("input", (ev) => { el("velValor").textContent = vel(ev.target.value); });
+  el("velocidade").addEventListener("change", async (ev) => {
+    await salvarConfig({ velocidade: Number(ev.target.value) });
+    tocarAmostra(config.voz);
+  });
+
+  // ---------------------------------------------------------- atalhos
+  const digitando = () => corpo.classList.contains("digitando");
+
+  addEventListener("keydown", (e) => {
+    if (configAberta()) {  // com as configurações abertas, o espaço não grava
+      if (e.key === "Escape") fecharConfig();
+      return;
+    }
+    if (digitando()) {
+      if (e.key === "Escape") { corpo.classList.remove("digitando"); el("entrada").blur(); }
+      return;
+    }
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) comecarGravacao(); return; }
+    const k = e.key.toLowerCase();
+    if (k === "t") { e.preventDefault(); corpo.classList.add("digitando"); el("entrada").focus(); }
+    if (k === "h") corpo.classList.toggle("detalhes");
+    if (k === "n") { novoTurno(); fetch("/api/reiniciar", { method: "POST" }); avisar("Conversa nova."); }
+    if (k === "m") alternarMaosLivres();
+    if (k === "r") alternarRobo();
+    if (e.key === "End") { e.preventDefault(); if (!e.repeat) alternarSempreOuvindo(); }
+  });
+  addEventListener("keyup", (e) => { if (e.code === "Space" && !digitando() && !configAberta()) { e.preventDefault(); pararGravacao(); } });
+
+  el("entrada").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const texto = el("entrada").value;
+      el("entrada").value = "";
+      corpo.classList.remove("digitando");
+      el("entrada").blur();
+      enviarTexto(texto);
+    }
+  });
+
+  // ---------------------------------------------------------- mãos livres ("Jarvis, ...")
+  // Escuta o tempo todo pela palavra "Jarvis" (reconhecimento de voz do navegador).
+  // "Jarvis, quanto está o dólar?" manda a frase direto. Só "Jarvis" faz ele esperar o pedido por 8 s.
+  // Tecla M liga e desliga. O espaço continua funcionando como antes.
+  const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const PALAVRA = /\b(jarvis|jarves|jarbas|jarviz|djarvis|jervis|jarvi)\b[\s,.!?:-]*/i;
+  const PALAVRA_TODAS = new RegExp(PALAVRA.source, "gi");
+  let maosLivres = localStorage.getItem("jarvis-maos-livres") !== "nao";
+  let reconhecedor = null, esperandoPedido = 0, falhasSeguidas = 0, escutaAvisada = false;
+
+  // painel âmbar enquanto você fala sem apertar espaço (só quando a fala é pro Jarvis)
+  let falaTimer = null;
+  function mostrarFalando(chamou) {
+    if (gravando || digitando() || configAberta()) return;
+    const paraMim = chamou || sempreOuvindo || (esperandoPedido && Date.now() < esperandoPedido);
+    if (!paraMim || !["parado", "ouvindo"].includes(estado)) return;
+    mudarEstado("ouvindo");
+    clearTimeout(falaTimer);
+    falaTimer = setTimeout(() => {  // era só ruído ou a frase foi descartada
+      if (estado === "ouvindo" && !gravando && !(esperandoPedido && Date.now() < esperandoPedido)) mudarEstado("parado");
+    }, 2500);
+  }
+
+  const ESPERA_FIM = 1200;  // silêncio (ms) que encerra a frase
+  let juntando = "", juntarTimer = null;
+  function enviarJuntado() {
+    const texto = juntando.trim();
+    juntando = "";
+    clearTimeout(juntarTimer);
+    if (texto && !gravando) enviarTexto(texto);
+  }
+  function juntar(pedaco) {
+    juntando += " " + pedaco;
+    clearTimeout(juntarTimer);
+    // resposta curta a uma pergunta vai na hora
+    if (/^\s*(sim|n[aã]o|confirma|confirmo|cancela|pode)[\s.!]*$/i.test(juntando)) enviarJuntado();
+    else juntarTimer = setTimeout(enviarJuntado, ESPERA_FIM);
+  }
+
+  function ligarEscuta() {
+    if (!Reconhecedor || !maosLivres || reconhecedor) return;
+    const r = new Reconhecedor();
+    r.lang = "pt-BR";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = (ev) => {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        // o Chrome às vezes escreve "Chaves" ou "Charles" no lugar de "Jarvis" (só vale no começo da frase)
+        const frase = ev.results[i][0].transcript.trim().replace(/^(chaves|charles)(?=$|[\s,.!?:-])/i, "Jarvis");
+        const m = frase.match(PALAVRA);
+        if (!ev.results[i].isFinal) {
+          // ouviu "Jarvis" enquanto ele fala: cala na hora, como o espaço faz
+          if (m && estado === "falando") pararFala();
+          mostrarFalando(!!m);
+          if (juntando) { clearTimeout(juntarTimer); juntarTimer = setTimeout(enviarJuntado, 2500); }  // ainda está falando
+          continue;
+        }
+        diag("escuta_ouviu", frase.slice(0, 120));
+        if (gravando || Date.now() - fimGravacao < 2500 || digitando() || configAberta()) continue;
+        const ocupadoAgora = ["falando", "pensando", "transcrevendo"].includes(estado);
+        if (m) {
+          // tira todas as vezes que disse "Jarvis": "Olá Jarvis Jarvis" vira "Olá"
+          const pedido = frase.replace(PALAVRA_TODAS, " ").replace(/\s+/g, " ").trim();
+          if (pedido.length > 1) { esperandoPedido = 0; el("voce").textContent = ""; juntar(pedido); }
+          else { esperandoPedido = Date.now() + 8000; interromper(); mudarEstado("ouvindo"); avisar("Pois não, Senhor?"); }
+        } else if (juntando) {
+          juntar(frase);  // continuação da frase que você começou
+        } else if (ocupadoAgora) {
+          continue;  // sem "Jarvis" enquanto ele fala ou trabalha: provavelmente é a voz dele mesmo
+        } else if ((sempreOuvindo || (esperandoPedido && Date.now() < esperandoPedido)) && frase.length > 2) {
+          esperandoPedido = 0;
+          juntar(frase);
+        }
+      }
+    };
+    r.onstart = () => {
+      falhasSeguidas = 0;
+      if (!escutaAvisada) { escutaAvisada = true; diag("escuta", "ligada"); avisar(sempreOuvindo ? "Sempre ouvindo, Senhor. End desliga." : "Mãos livres ligado. Diga \"Jarvis\" e o pedido. End: sempre ouvindo."); }
+    };
+    r.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        maosLivres = false;
+        avisar("Sem permissão pra escuta contínua. Use o espaço.");
+      } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
+        falhasSeguidas++;
+        diag("escuta_erro", ev.error);
+      }
+    };
+    r.onend = () => {
+      reconhecedor = null;
+      if (esperandoPedido && Date.now() >= esperandoPedido && estado === "ouvindo" && !gravando) mudarEstado("parado");
+      // o navegador encerra a escuta de tempos em tempos: religa sozinho
+      if (maosLivres) setTimeout(ligarEscuta, falhasSeguidas > 3 ? 5000 : 300);
+    };
+    reconhecedor = r;
+    try { r.start(); } catch (_) { reconhecedor = null; }
+  }
+
+  function abrirConversa() {  // só quando ele te fez uma pergunta ("Confirma, Senhor?")
+    if (maosLivres && /\?\s*["”]?\s*$/.test(el("resposta").textContent)) esperandoPedido = Date.now() + 10000;
+  }
+
+  function alternarSempreOuvindo() {
+    if (!Reconhecedor) { avisar("Este navegador não tem escuta contínua. Use o Chrome."); return; }
+    sempreOuvindo = !sempreOuvindo;
+    localStorage.setItem("jarvis-sempre-ouvindo", sempreOuvindo ? "sim" : "nao");
+    if (sempreOuvindo && !maosLivres) { maosLivres = true; localStorage.setItem("jarvis-maos-livres", "sim"); ligarEscuta(); }
+    corpo.classList.toggle("sempre-ouvindo", sempreOuvindo);
+    if (sempreOuvindo) { abrirMic().catch(() => avisar("Sem acesso ao microfone.")); if (estado === "parado") mudarEstado("ouvindo"); }
+    else if (estado === "ouvindo" && !gravando) mudarEstado("parado");
+    avisar(sempreOuvindo ? "Sempre ouvindo, Senhor. Pode falar à vontade. End desliga." : "Só com \"Jarvis\" de novo. End liga outra vez.");
+    diag("escuta", sempreOuvindo ? "sempre ouvindo" : "so com Jarvis");
+  }
+
+  // modo call: sai do "sempre ouvindo" (a conversa da call não vira pedido) e devolve na saída.
+  // Com "Jarvis" na frase ele continua atendendo.
+  function modoCall(ativo) {
+    const antes = localStorage.getItem("jarvis-antes-call");
+    if (ativo && antes === null) {
+      localStorage.setItem("jarvis-antes-call", sempreOuvindo ? "sim" : "nao");
+      esperandoPedido = 0;
+      if (sempreOuvindo) alternarSempreOuvindo();
+    } else if (!ativo && antes !== null) {
+      localStorage.removeItem("jarvis-antes-call");
+      if (antes === "sim" && !sempreOuvindo) alternarSempreOuvindo();
+    }
+  }
+
+  function alternarMaosLivres() {
+    if (!Reconhecedor) { avisar("Este navegador não tem escuta contínua. Use o Chrome."); return; }
+    maosLivres = !maosLivres;
+    if (!maosLivres && sempreOuvindo) alternarSempreOuvindo();
+    localStorage.setItem("jarvis-maos-livres", maosLivres ? "sim" : "nao");
+    if (maosLivres) { ligarEscuta(); avisar("Mãos livres ligado. Diga \"Jarvis\" e o pedido."); }
+    else { const r = reconhecedor; reconhecedor = null; if (r) r.abort(); avisar("Mãos livres desligado. Use o espaço."); }
+  }
+
+  // pedido que ficou sem resposta: volta pro "pronto"
+  setInterval(() => {
+    if (esperandoPedido && Date.now() > esperandoPedido) {
+      esperandoPedido = 0;
+      if (estado === "ouvindo" && !gravando) mudarEstado("parado");
+    }
+  }, 1000);
+  if (!Reconhecedor) diag("escuta_erro", "navegador sem SpeechRecognition");
+  if (maosLivres) setTimeout(ligarEscuta, 1500);
+  if (sempreOuvindo) abrirMic().catch(() => {});
+  // alguns navegadores só liberam a escuta depois de um clique ou tecla
+  const religar = () => { if (maosLivres && !reconhecedor) ligarEscuta(); };
+  addEventListener("pointerdown", religar);
+  addEventListener("keydown", religar);
+
+  // Só o espaço liga o microfone (clique na janela não grava nada).
+  // Se você trocar de janela segurando o espaço, a gravação para.
+  addEventListener("blur", pararGravacao);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pararGravacao(); else religar(); });
+  // vigia: se a escuta cair (janela em segundo plano, rede), religa sozinha
+  setInterval(religar, 5000);
+})();
+</script>
+<!-- moldura holográfica: grade, cantos, relógio e data. Fica por cima da esfera e não pega cliques -->
+<style>
+  #hud { --c: 90,200,255; position: fixed; inset: 0; pointer-events: none; z-index: 1; font-family: Consolas, "SF Mono", "Courier New", monospace;
+         color: rgb(var(--c)); text-shadow: 0 0 10px rgba(var(--c), .7); }
+  body[data-estado="ouvindo"] #hud { --c: 255,170,60; }
+  #hud .grade { position: absolute; inset: 0; opacity: .5;
+    background-image: linear-gradient(rgba(var(--c), .07) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--c), .07) 1px, transparent 1px);
+    background-size: 44px 44px; -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); mask-image: radial-gradient(circle at 50% 50%, transparent 30%, #000 85%); }
+  #hud .brilho { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(var(--c), .10), transparent 45%), radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, .55)); }
+  #hud .canto { position: absolute; width: 46px; height: 46px; border: 2px solid rgba(var(--c), .7); filter: drop-shadow(0 0 6px rgba(var(--c), .6)); }
+  #hud .a { top: 14px; left: 14px; border-right: 0; border-bottom: 0; } #hud .b { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+  #hud .c { bottom: 14px; left: 14px; border-right: 0; border-top: 0; } #hud .d { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+  #hud .relogio { position: absolute; top: calc(26px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; }
+  #hud .hora { font-size: clamp(34px, 6vw, 54px); font-weight: 300; letter-spacing: .18em; color: #e8f7ff; }
+  #hud .data { font-size: 11px; letter-spacing: .42em; text-transform: uppercase; opacity: .8; }
+  #hud .linha { width: 180px; height: 1px; margin: 10px auto 0; background: linear-gradient(90deg, transparent, rgba(var(--c), .9), transparent); }
+  #hud .sinal { position: absolute; bottom: 30px; left: 30px; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; line-height: 2; opacity: .75; }
+  #hud .varredura { position: absolute; left: 0; right: 0; height: 120px; top: -120px; opacity: .5;
+    background: linear-gradient(transparent, rgba(var(--c), .07), transparent); animation: varre 7s linear infinite; }
+  @keyframes varre { to { transform: translateY(calc(100vh + 240px)); } }
+  /* o selo de estado desce um pouco pra não cobrir o relógio */
+  .selo { top: calc(150px + env(safe-area-inset-top)) !important; }
+  @media (min-width: 601px) {
+    #hud .relogio { left: 34px; right: auto; text-align: left; } #hud .hora { font-size: 34px; } #hud .linha { margin-left: 0; }
+    #hud .sinal { bottom: auto; left: auto; top: 30px; right: 70px; text-align: right; }
+  }
+  @media (max-width: 600px) { #hud .sinal { display: none; } #hud .canto { width: 28px; height: 28px; } #hud .relogio { top: calc(34px + env(safe-area-inset-top)); } }
+  @media (max-height: 560px) { #hud .relogio { display: none; } }
+  body.detalhes #hud .relogio { display: none; }
+  @media (prefers-reduced-motion: reduce) { #hud .varredura { display: none; } }
+</style>
+<div id="hud" aria-hidden="true">
+  <div class="brilho"></div><div class="grade"></div><div class="varredura"></div>
+  <i class="canto a"></i><i class="canto b"></i><i class="canto c"></i><i class="canto d"></i>
+  <div class="relogio"><div class="hora" id="hudHora">--:--</div><div class="data" id="hudData"></div><div class="linha"></div></div>
+  <div class="sinal">sistema <span id="hudSistema">on-line</span><br>protocolo J.A.R.V.I.S.</div>
+</div>
+<script>
+(() => {
+  const hora = document.getElementById("hudHora"), data = document.getElementById("hudData"), sistema = document.getElementById("hudSistema");
+  function marcar() {
+    const d = new Date();
+    hora.textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    data.textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    sistema.textContent = document.body.dataset.estado === "iniciando" ? "sem sinal" : "on-line";
+  }
+  marcar(); setInterval(marcar, 1000);
+})();
+</script>
+</body>
+</html>

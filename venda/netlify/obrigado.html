@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Parabéns pela compra!</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#03060c;color:#d6e8fb;font:17px/1.6 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(800px 460px at 50% 0,#0b3a5ccc,transparent),linear-gradient(#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+main{max-width:720px;margin:auto;padding:60px 20px 80px;text-align:center}
+h1{font-size:clamp(2.2rem,7vw,3.8rem);line-height:1.1;margin:18px 0 8px;color:#fff}
+h1 span{background:linear-gradient(90deg,#5ee7ff,#ffc46b,#c58bff,#5ee7ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 6s linear infinite}
+.selo{width:104px;height:104px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:52px;color:#03131b;background:linear-gradient(135deg,#5ee7ff,#ffc46b);box-shadow:0 0 60px #5ee7ff88;animation:entra .8s cubic-bezier(.2,1.6,.4,1) both,pulsa 2.6s ease-in-out .8s infinite}
+.cartao{margin-top:26px;padding:24px;text-align:left;border:1px solid #27506b;border-radius:16px;background:#08111ee6;animation:sobe .7s both}
+.cartao h2{margin:0 0 10px;font-size:1.15rem;color:#fff}
+textarea{width:100%;background:#050b14;color:#5ee7ff;border:1px solid #27506b;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Consolas,monospace;resize:none;word-break:break-all}
+.btn{display:inline-block;background:#5ee7ff;color:#03131b;font:700 17px "Segoe UI",system-ui,sans-serif;border:0;border-radius:10px;padding:14px 26px;margin-top:12px;cursor:pointer;text-decoration:none}
+.btn.grande{display:block;text-align:center;font-size:19px;animation:aura 2.2s ease-in-out infinite}
+ol{list-style:none;margin:0;padding:0;counter-reset:p}
+li{counter-increment:p;position:relative;padding:12px 0 12px 56px;border-bottom:1px solid #18324a}li:last-child{border:0}
+li::before{content:counter(p);position:absolute;left:0;top:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid #5ee7ff;color:#5ee7ff;font-weight:700}
+li b{color:#fff;display:block}small{color:#8ca5bf}a{color:#5ee7ff}[hidden]{display:none!important}
+@keyframes brilho{to{background-position:300% 0}}@keyframes entra{from{transform:scale(0) rotate(-90deg)}}
+@keyframes pulsa{50%{box-shadow:0 0 90px #ffc46baa}}@keyframes sobe{from{opacity:0;transform:translateY(30px)}}@keyframes aura{50%{box-shadow:0 0 34px #5ee7ffcc}}
+</style></head><body>
+<canvas id="festa" aria-hidden="true"></canvas>
+<main>
+<p id="estado" role="status">Carregando o seu pedido…</p>
+<div id="conteudo" hidden>
+  <div class="selo" aria-hidden="true">✓</div>
+  <h1>Parabéns pela <span>compra!</span></h1>
+  <p>Pagamento confirmado. Agora são três passos: baixar, instalar e chamar o JARVIS.</p>
+  <section class="cartao">
+    <h2>Sua chave</h2>
+    <textarea id="chave" rows="6" readonly aria-label="Sua chave de ativação"></textarea>
+    <button class="btn" id="copiar">Copiar a chave</button>
+    <p><small>Guarde em lugar seguro. Ela tem o seu e-mail, então não compartilhe.</small></p>
+    <a class="btn grande" id="baixar" target="_blank" rel="noopener">⬇ Baixar o instalador</a>
+  </section>
+  <section class="cartao" style="animation-delay:.2s">
+    <h2>Como instalar</h2>
+    <ol>
+      <li><b>Baixe o instalador</b>Se o Google avisar que não consegue verificar vírus por ser um arquivo grande, confirme o download.</li>
+      <li><b>Abra o arquivo baixado</b>Dê dois cliques. Se o Windows mostrar um aviso de proteção, clique em "Mais informações" e em "Executar assim mesmo".</li>
+      <li><b>Cole a sua chave</b>O JARVIS abre sozinho no fim da instalação. Volte aqui, copie a chave e cole com Ctrl+V.</li>
+      <li><b>Escolha como ele pensa</b>Com o Claude Code conectado, ele segue direto. Sem ele, a tela ensina a criar uma chave grátis do Google.</li>
+      <li><b>Libere o microfone e chame</b>Diga "Jarvis, que horas são?". Ele também fica no atalho da área de trabalho.</li>
+    </ol>
+  </section>
+  <p><small>Precisa de Windows 10 ou 11, microfone e internet. <a href="/" id="voltar">Voltar ao site</a></small></p>
+</div>
+</main>
+<script>
+const id=location.hash.slice(1)||(()=>{try{return localStorage.getItem("pedido")}catch{return""}})()||"";
+voltar.onclick=()=>{try{localStorage.removeItem("pedido")}catch{}};
+function confete(){
+  const c=festa.getContext("2d"),cores=["#5ee7ff","#ffc46b","#c58bff","#4fe39a","#fff"];
+  const W=festa.width=innerWidth,H=festa.height=innerHeight;
+  const p=Array.from({length:170},()=>({x:W/2,y:H*.22,vx:(Math.random()-.5)*16,vy:-Math.random()*13-2,g:Math.random()*6,t:4+Math.random()*7,c:cores[Math.random()*cores.length|0]}));
+  let n=0;(function quadro(){c.clearRect(0,0,W,H);for(const q of p){q.x+=q.vx*=.985;q.y+=q.vy+=.28;q.g+=.2;c.fillStyle=q.c;c.fillRect(q.x,q.y,q.t,q.t*(.3+Math.abs(Math.sin(q.g))*.7))}++n<240?requestAnimationFrame(quadro):c.clearRect(0,0,W,H)})();
+}
+async function carregar(){
+  try{
+    const r=await fetch("/api/pedido?id="+encodeURIComponent(id),{cache:"no-store"});
+    if(r.status===404){estado.innerHTML='Não achei esse pedido. Abra de novo o link que chegou no seu e-mail. <a href="/">Voltar ao site</a>';return}
+    const d=await r.json();
+    if(!d.liberado){estado.textContent="Estamos conferindo o seu pagamento. Esta página atualiza sozinha, não precisa recarregar.";return setTimeout(carregar,6000)}
+    chave.value=d.chave;
+    baixar.href="/api/baixar?id="+encodeURIComponent(id);
+    estado.hidden=true;conteudo.hidden=false;confete();
+  }catch{estado.textContent="Sem conexão. Tentando de novo…";setTimeout(carregar,6000)}
+}
+copiar.onclick=async()=>{try{await navigator.clipboard.writeText(chave.value)}catch{chave.select();document.execCommand("copy")}copiar.textContent="Copiada ✓";setTimeout(()=>copiar.textContent="Copiar a chave",2500)};
+carregar();
+</script>
+</body></html>
